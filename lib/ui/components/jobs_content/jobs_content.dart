@@ -43,7 +43,7 @@ class JobsContent extends StatelessWidget {
               const SizedBox(height: 80),
               BrandButton.rised(
                 onPressed: () => context.read<JobsCubit>().upgradeServer(),
-                text: 'jobs.upgradeServer'.tr(),
+                text: 'jobs.upgrade_server'.tr(),
               ),
               const SizedBox(height: 10),
               BrandButton.text(
@@ -51,7 +51,7 @@ class JobsContent extends StatelessWidget {
                   final NavigationService nav = getIt<NavigationService>();
                   nav.showPopUpDialog(
                     BrandAlert(
-                      title: 'jobs.rebootServer'.tr(),
+                      title: 'jobs.reboot_server'.tr(),
                       contentText: 'modals.3'.tr(),
                       actions: [
                         ActionButton(
@@ -66,7 +66,7 @@ class JobsContent extends StatelessWidget {
                     ),
                   );
                 },
-                title: 'jobs.rebootServer'.tr(),
+                title: 'jobs.reboot_server'.tr(),
               ),
             ];
           }

@@ -34,7 +34,7 @@ class _ServerSettingsState extends State<_ServerSettings> {
           onChanged: (final switched) {
             if (didSomethingChange == false) {
               context.read<JobsCubit>().addJob(
-                    RebuildServerJob(title: 'jobs.upgradeServer'.tr()),
+                    RebuildServerJob(title: 'jobs.upgrade_server'.tr()),
                   );
             }
             context
@@ -62,7 +62,7 @@ class _ServerSettingsState extends State<_ServerSettings> {
           onChanged: (final switched) {
             if (didSomethingChange == false) {
               context.read<JobsCubit>().addJob(
-                    RebuildServerJob(title: 'jobs.upgradeServer'.tr()),
+                    RebuildServerJob(title: 'jobs.upgrade_server'.tr()),
                   );
             }
             context
@@ -93,7 +93,7 @@ class _ServerSettingsState extends State<_ServerSettings> {
           onTap: () {
             if (didSomethingChange == false) {
               context.read<JobsCubit>().addJob(
-                    RebuildServerJob(title: 'jobs.upgradeServer'.tr()),
+                    RebuildServerJob(title: 'jobs.upgrade_server'.tr()),
                   );
             }
             setState(() {

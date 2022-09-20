@@ -218,7 +218,7 @@ class _Card extends StatelessWidget {
                           sigmaY: 2,
                         ),
                         child: BrandText.h2(
-                          'jobs.runJobs'.tr(),
+                          'jobs.run_jobs'.tr(),
                           textAlign: TextAlign.center,
                         ),
                       ),
