@@ -311,7 +311,6 @@
         "cloudflare_bad_key_error": "Cloudflare API key is invalid",
         "backblaze_bad_key_error": "Backblaze storage information is invalid",
         "select_dns": "Now let's select a DNS provider",
-        "select_dns_text": "",
         "manage_domain_dns": "To manage your domain's DNS",
         "use_this_domain": "Use this domain?",
         "use_this_domain_text": "The token you provided gives access to the following domain",
