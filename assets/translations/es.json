@@ -1,1 +1,21 @@
-{}
+{
+    "basis": {
+        "providers_title": "Su Centro de Datos",
+        "select": "Seleccione",
+        "services": "Servicios",
+        "providers": "Proveedores",
+        "users": "Usuarios",
+        "more": "Más",
+        "next": "Próximo",
+        "got_it": "Entendido",
+        "settings": "Ajustes",
+        "password": "Contraseña",
+        "create": "Añadir nuevo",
+        "confirmation": "Confirmación",
+        "cancel": "Anular",
+        "delete": "Eliminar",
+        "services_title": "Tus servicios personales, privados e independientes."
+    },
+    "test": "es-test",
+    "locale": "es"
+}
