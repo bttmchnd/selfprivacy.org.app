@@ -1,1 +1,12 @@
-{}
+{
+    "test": "ua-test",
+    "basis": {
+        "services_title": "Ваші особисті, приватні та незалежні послуги.",
+        "providers_title": "Ваш дата центр",
+        "select": "Обрати",
+        "services": "Сервіси",
+        "users": "Користувачі",
+        "providers": "Провайдери"
+    },
+    "locale": "ua"
+}
