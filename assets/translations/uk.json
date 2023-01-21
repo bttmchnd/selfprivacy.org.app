@@ -21,7 +21,18 @@
         "apply": "Застосувати",
         "done": "Готово",
         "continue": "Продовжити",
-        "alert": "Оповіщення"
+        "alert": "Оповіщення",
+        "more": "Більше",
+        "next": "Наступний",
+        "got_it": "Зрозумів",
+        "settings": "Налаштування",
+        "password": "Пароль",
+        "create": "Додати новий",
+        "confirmation": "Підтвердження",
+        "cancel": "Відмінити",
+        "delete": "Видалити",
+        "close": "Закрити",
+        "connect": "Підключіться"
     },
     "locale": "ua",
     "application_settings": {
