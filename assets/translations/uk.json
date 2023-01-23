@@ -189,7 +189,8 @@
         "modal_confirmation_ip_invalid": "IP не такий, як в DNS-записі",
         "confirm_cloudflare": "Підключення до CloudFlare",
         "confirm_cloudflare_description": "Введіть токен CloudFlare з доступом до {}:",
-        "confirm_backblaze": "Підкючитися до Backblaze"
+        "confirm_backblaze": "Підкючитися до Backblaze",
+        "confirm_backblaze_description": "Введіть токен Backblaze з доступом до зберігання резервних копій:"
     },
     "resource_chart": {
         "month": "Місяць",
@@ -375,5 +376,10 @@
         "could_not_fetch_description": "Перевірте підключення до Інтернету і спробуйте ще раз",
         "username_rule": "Ім'я користувача має містити лише малі латинські літери, цифри і підкреслення, не слід починати з цифри",
         "no_ssh_notice": "Для цього користувача створюються тільки поштові та SSH-акаунти. Єдина реєстрація для всіх сервісів незабаром."
+    },
+    "devices": {
+        "main_screen": {
+            "header": "Пристрої"
+        }
     }
 }
