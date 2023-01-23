@@ -190,7 +190,7 @@
         "confirm_cloudflare": "Підключення до CloudFlare",
         "confirm_cloudflare_description": "Введіть токен CloudFlare з доступом до {}:",
         "confirm_backblaze": "Підкючитися до Backblaze",
-        "confirm_backblaze_description": "Введіть токен Backblaze з доступом до зберігання резервних копій:"
+        "confirm_backblaze_description": "Введіть токен Backblaze із доступом до сховища резервних копій:"
     },
     "resource_chart": {
         "month": "Місяць",
