@@ -184,7 +184,8 @@
         "modal_confirmation_title": "Це насправді ваш сервер?",
         "modal_confirmation_description": "Якщо ви підключаєтеся до невірного сервера, ви можете втратити всі ваші дані.",
         "modal_confirmation_dns_valid": "Зворотна DNS дійсна",
-        "modal_confirmation_dns_invalid": "Зворотна DNS вказує на інший домен"
+        "modal_confirmation_dns_invalid": "Зворотна DNS вказує на інший домен",
+        "modal_confirmation_ip_valid": "IP — те ж саме, що і в DNS-записі"
     },
     "resource_chart": {
         "month": "Місяць",
