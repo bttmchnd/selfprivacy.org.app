@@ -460,7 +460,7 @@
         "upgrade_failed": "Не вдалося оновити сервер",
         "upgrade_server": "Покращити сервер",
         "reboot_server": "Перезавантажити сервер",
-        "create_ssh_key": "Створіть SSH-ключ для {}",
+        "create_ssh_key": "Створити SSH-ключ для {}",
         "delete_ssh_key": "Видалити SSH-ключ для {}",
         "server_jobs": "Робочі місця на сервері"
     }
