@@ -164,7 +164,9 @@
         "method_device_input_description": "Введіть токен авторизації",
         "method_device_input_placeholder": "Токен",
         "method_recovery_input_description": "Введіть ключ відновлення",
-        "fallback_select_description": "Що у вас є? Виберіть перший доступний варіант:"
+        "fallback_select_description": "Що у вас є? Виберіть перший доступний варіант:",
+        "fallback_select_token_copy": "Копія токена автентифікації з іншої версії застосунку.",
+        "fallback_select_root_ssh": "Root SSH доступ до сервера."
     },
     "resource_chart": {
         "month": "Місяць",
