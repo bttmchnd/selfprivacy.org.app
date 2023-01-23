@@ -462,6 +462,13 @@
         "reboot_server": "Перезавантажити сервер",
         "create_ssh_key": "Створити SSH-ключ для {}",
         "delete_ssh_key": "Видалити SSH-ключ для {}",
-        "server_jobs": "Робочі місця на сервері"
+        "server_jobs": "Робочі місця на сервері",
+        "reset_user_password": "Скидання пароля користувача",
+        "generic_error": "Не вдалося підключитись до сервера!"
+    },
+    "validations": {
+        "required": "Потрібно",
+        "already_exist": "Вже існує",
+        "invalid_format": "Неприпустимий формат"
     }
 }
