@@ -172,7 +172,7 @@
         "fallback_select_provider_console_hint": "Наприклад: Hetzner.",
         "server_provider_connected": "Підключіться до провайдера сервера",
         "server_provider_connected_description": "Зв'язок встановлений. Введіть свій токен з доступом до {}:",
-        "server_provider_connected_placeholder": "Токен постачальника сервера",
+        "server_provider_connected_placeholder": "Токен провайдера сервера",
         "confirm_server": "Підтвердити сервер"
     },
     "resource_chart": {
