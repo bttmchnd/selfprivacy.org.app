@@ -470,6 +470,10 @@
         "required": "Потрібно",
         "already_exist": "Вже існує",
         "invalid_format": "Неприпустимий формат",
-        "invalid_format_password": "Не повинен містити порожніх символів"
+        "invalid_format_password": "Не повинен містити порожніх символів",
+        "length_longer": "Довжина [] повинна бути коротшою або дорівнює {}",
+        "invalid_format_ssh": "Повинен відповідати формату ключа SSH",
+        "root_name": "Не може бути 'root'",
+        "length_not_equal": "Довжина [], має бути {}"
     }
 }
