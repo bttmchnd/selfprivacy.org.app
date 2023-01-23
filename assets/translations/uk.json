@@ -406,6 +406,10 @@
         "key_connection_error": "Не вдалося підключитися до сервера.",
         "key_synchronizing": "Синхронізація…",
         "key_main_header": "Ключ відновлення",
-        "key_main_description": "Необхідно авторизувати SelfPrivacy, коли всі інші авторизовані пристрої недоступні."
+        "key_main_description": "Необхідно авторизувати SelfPrivacy, коли всі інші авторизовані пристрої недоступні.",
+        "key_amount_toggle": "Обмеження щодо кількості використання",
+        "key_amount_field_title": "Максимальна кількість використань",
+        "key_duedate_toggle": "Обмеження за часом",
+        "key_duedate_field_title": "Дата закінчення терміну дії"
     }
 }
