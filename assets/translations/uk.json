@@ -424,6 +424,7 @@
         "generation_error": "Не вдалося створити ключ відновлення. {}"
     },
     "modals": {
-        "dns_removal_error": "Не вдалося відновити DNS-записи."
+        "dns_removal_error": "Не вдалося відновити DNS-записи.",
+        "server_deletion_error": "Не вдалося видалити активний сервер."
     }
 }
