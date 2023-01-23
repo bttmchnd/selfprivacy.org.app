@@ -153,7 +153,11 @@
         "recovery_main_header": "З’ єднатися з існуючим сервером",
         "generic_error": "Операція зазнала невдачі, будь ласка, спробуйте ще раз.",
         "domain_recovery_description": "Введіть домен сервера, до якого ви бажаєте отримати доступ:",
-        "domain_recover_placeholder": "Ваш домен"
+        "domain_recover_placeholder": "Ваш домен",
+        "domain_recover_error": "Сервера з таким доменом не знайдено",
+        "method_select_description": "Виберіть спосіб відновлення:",
+        "method_select_other_device": "У мене є доступ до іншого пристрою",
+        "method_select_recovery_key": "Я маю ключ відновлення"
     },
     "resource_chart": {
         "month": "Місяць",
