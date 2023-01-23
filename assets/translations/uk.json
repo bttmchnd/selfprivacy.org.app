@@ -183,7 +183,8 @@
         "domain_not_available_on_token": "Вибраний домен недоступний на цьому токені.",
         "modal_confirmation_title": "Це насправді ваш сервер?",
         "modal_confirmation_description": "Якщо ви підключаєтеся до невірного сервера, ви можете втратити всі ваші дані.",
-        "modal_confirmation_dns_valid": "Зворотна DNS дійсна"
+        "modal_confirmation_dns_valid": "Зворотна DNS дійсна",
+        "modal_confirmation_dns_invalid": "Зворотний DNS вказує на інший домен"
     },
     "resource_chart": {
         "month": "Місяць",
