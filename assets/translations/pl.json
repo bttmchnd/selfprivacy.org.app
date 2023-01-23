@@ -1,1 +1,50 @@
-{}
+{
+    "basis": {
+        "services_title": "Twoje osobiste, prywatne i niezależne usługi.",
+        "cancel": "Anuluj",
+        "providers": "Dostawca usług internetowych",
+        "providers_title": "Twoje centrum danych",
+        "select": "Wybierz to",
+        "services": "Usługi",
+        "users": "Użytkownicy",
+        "more": "Jeszcze więcej",
+        "next": "Dalej",
+        "got_it": "Zrozumiałem",
+        "settings": "Ustawienia",
+        "password": "Hasło",
+        "create": "Utwórz nowy",
+        "confirmation": "Potwierdzenie",
+        "later": "Pomiń i dostosuj później",
+        "delete": "Usunąć",
+        "close": "Zamknij to",
+        "connect": "Podłączyć",
+        "domain": "Domena",
+        "saving": "Zapisywanie…",
+        "username": "Nazwa użytkownika",
+        "loading": "Ładowanie…",
+        "connect_to_existing": "Podłącz do istniejącego serwera",
+        "reset": "Zresetuj to",
+        "details": "Dokładna informacja",
+        "no_data": "Brak danych",
+        "wait": "Ładowanie",
+        "remove": "Usunąć",
+        "apply": "Zastosuj to",
+        "done": "Gotowe",
+        "continue": "Kontynuować",
+        "alert": "Powiadomienie"
+    },
+    "test": "pl-test",
+    "locale": "pl",
+    "more_page": {
+        "about_project": "O projekcie \"SelfPrivacy\"",
+        "about_application": "O aplikacji",
+        "create_ssh_key": "SSH klucze administratora",
+        "console": "Konsola",
+        "configuration_wizard": "Kreator konfiguracji",
+        "application_settings": "Ustawienia aplikacji"
+    },
+    "console_page": {
+        "title": "Konsola",
+        "waiting": "Oczekiwanie na inicjalizację…"
+    }
+}
