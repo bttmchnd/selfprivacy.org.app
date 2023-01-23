@@ -170,7 +170,9 @@
         "fallback_select_provider_console": "Доступ до серверної консолі мого продiвера.",
         "authorization_failed": "Не можу авторизуватись за цим ключем",
         "fallback_select_provider_console_hint": "Для прикладу: Hetzner.",
-        "server_provider_connected": "Підключіться до провайдера сервера"
+        "server_provider_connected": "Підключіться до провайдера сервера",
+        "server_provider_connected_description": "Зв'язок встановлений. Введіть свій токен з доступом до {}:",
+        "server_provider_connected_placeholder": "Токен постачальника сервера"
     },
     "resource_chart": {
         "month": "Місяць",
