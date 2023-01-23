@@ -433,6 +433,7 @@
         "try_again": "Спробувати ще раз?",
         "are_you_sure": "Ви впевнені?",
         "purge_all_keys": "Очистити всі ключі автентифікації?",
-        "purge_all_keys_confirm": "Так, очистити всі мої токени"
+        "purge_all_keys_confirm": "Так, очистити всі мої токени",
+        "delete_server_volume": "Видалити сервер і сховище?"
     }
 }
