@@ -412,6 +412,9 @@
         "key_duedate_toggle": "Обмеження за часом",
         "key_duedate_field_title": "Дата закінчення терміну дії",
         "key_receive_button": "Ключ прийому",
-        "key_valid": "Ваш ключ дійсний"
+        "key_valid": "Ваш ключ дійсний",
+        "key_invalid": "Ваш ключ більше не дійсний",
+        "key_valid_until": "Діє до {}",
+        "key_valid_for": "Дійсний для використання {}"
     }
 }
