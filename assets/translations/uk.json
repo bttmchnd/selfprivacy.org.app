@@ -404,6 +404,8 @@
     },
     "recovery_key": {
         "key_connection_error": "Не вдалося підключитися до сервера.",
-        "key_synchronizing": "Синхронізація…"
+        "key_synchronizing": "Синхронізація…",
+        "key_main_header": "Ключ відновлення",
+        "key_main_description": "Необхідно авторизувати SelfPrivacy, коли всі інші авторизовані пристрої недоступні."
     }
 }
