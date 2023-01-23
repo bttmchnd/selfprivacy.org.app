@@ -469,6 +469,7 @@
     "validations": {
         "required": "Потрібно",
         "already_exist": "Вже існує",
-        "invalid_format": "Неприпустимий формат"
+        "invalid_format": "Неприпустимий формат",
+        "invalid_format_password": "Не повинен містити порожніх символів"
     }
 }
