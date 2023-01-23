@@ -187,7 +187,7 @@
         "modal_confirmation_dns_invalid": "Зворотна DNS вказує на інший домен",
         "modal_confirmation_ip_valid": "IP той же, що і в записі DNS",
         "modal_confirmation_ip_invalid": "IP не такий, як в DNS-записі",
-        "confirm_cloudflare": "Підключитися до CloudFlare",
+        "confirm_cloudflare": "Підключення до CloudFlare",
         "confirm_cloudflare_description": "Введіть токен CloudFlare з доступом до {}:"
     },
     "resource_chart": {
