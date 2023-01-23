@@ -410,6 +410,7 @@
         "key_amount_toggle": "Обмеження за кількістю використань",
         "key_amount_field_title": "Максимальна кількість використань",
         "key_duedate_toggle": "Обмеження за часом",
-        "key_duedate_field_title": "Дата закінчення терміну дії"
+        "key_duedate_field_title": "Дата закінчення терміну дії",
+        "key_receive_button": "Ключ прийому"
     }
 }
