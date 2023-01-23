@@ -174,7 +174,8 @@
         "server_provider_connected_description": "Зв'язок встановлений. Введіть свій токен з доступом до {}:",
         "server_provider_connected_placeholder": "Токен провайдера сервера",
         "confirm_server": "Підтвердити сервер",
-        "confirm_server_description": "Знайдено ваш сервер! Підтвердіть, що він правильний:"
+        "confirm_server_description": "Знайдено ваш сервер! Підтвердіть, що він правильний:",
+        "confirm_server_accept": "Так! Це воно"
     },
     "resource_chart": {
         "month": "Місяць",
