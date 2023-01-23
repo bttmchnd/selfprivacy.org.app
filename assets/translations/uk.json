@@ -6,7 +6,63 @@
         "select": "Обрати",
         "services": "Сервіси",
         "users": "Користувачі",
-        "providers": "Провайдери"
+        "providers": "Провайдери",
+        "domain": "Домен",
+        "saving": "Збереження…",
+        "username": "І'мя користовача",
+        "loading": "Завантаження…",
+        "later": "Перейти до налаштувати пізніше",
+        "connect_to_existing": "Підключитись до існуючого серверу",
+        "reset": "Скинути",
+        "details": "Подробиці",
+        "no_data": "Немає данних",
+        "wait": "Зачекайте",
+        "remove": "Видалити",
+        "apply": "Застосувати",
+        "done": "Готово",
+        "continue": "Продовжити",
+        "alert": "Оповіщення"
     },
-    "locale": "ua"
+    "locale": "ua",
+    "application_settings": {
+        "title": "Налаштування додатка",
+        "reset_config_title": "Скинути налаштування",
+        "dark_theme_title": "Темна тема",
+        "dark_theme_description": "Змінити тему додатка",
+        "reset_config_description": "Скинути API ключі та root користовача",
+        "delete_server_title": "Видалити сервер"
+    },
+    "ssh": {
+        "delete_confirm_question": "Ви впевнені, що хочете видалити SSH-ключ?",
+        "root_subtitle": "Власники цих ключів отримують повний доступ до сервера та даних. Добавляйте лише свої ключі.",
+        "title": "SSH-ключі",
+        "create": "Створити SSH-ключ",
+        "delete": "Видалити SSH-ключ",
+        "subtitle_with_keys": "{} ключів",
+        "subtitle_without_keys": "Ключів немає",
+        "no_key_name": "Безіменний ключ",
+        "root_title": "Це ключі суперкористувача"
+    },
+    "more_page": {
+        "about_project": "Про нас",
+        "create_ssh_key": "SSH-ключі суперкористовача",
+        "console": "Консоль",
+        "application_settings": "Налаштування додатка"
+    },
+    "console_page": {
+        "title": "Консоль",
+        "waiting": "Очікування ініціалізації…"
+    },
+    "about_us_page": {
+        "title": "Про нас"
+    },
+    "about_application_page": {
+        "application_version_text": "Версія додатку v.{}",
+        "api_version_text": "Версія API сервера v.{}",
+        "privacy_policy": "Політика конфіденційності"
+    },
+    "onboarding": {
+        "page1_title": "Цифрова незалежність, доступна кожному",
+        "page2_server_provider_title": "Сервер-провайдер"
+    }
 }
