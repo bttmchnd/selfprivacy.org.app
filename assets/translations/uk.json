@@ -161,7 +161,8 @@
         "method_select_nothing": "Я не маю нічого з цього",
         "method_device_description": "Відкрийте програму на іншому пристрої та перейдіть на сторінку пристроїв. Натисніть \"Додати пристрій\", щоб отримати свій токен.",
         "method_device_button": "Я отримав свій токен",
-        "method_device_input_description": "Введіть токен авторизації"
+        "method_device_input_description": "Введіть токен авторизації",
+        "method_device_input_placeholder": "Токен"
     },
     "resource_chart": {
         "month": "Місяць",
