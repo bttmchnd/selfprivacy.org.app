@@ -157,7 +157,8 @@
         "domain_recover_error": "Сервера з таким доменом не знайдено",
         "method_select_description": "Виберіть спосіб відновлення:",
         "method_select_other_device": "У мене є доступ до іншого пристрою",
-        "method_select_recovery_key": "Я маю ключ відновлення"
+        "method_select_recovery_key": "Я маю ключ відновлення",
+        "method_select_nothing": "Я не маю нічого з цього"
     },
     "resource_chart": {
         "month": "Місяць",
