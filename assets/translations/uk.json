@@ -381,7 +381,7 @@
         "main_screen": {
             "header": "Пристрої",
             "description": "Ці пристрої мають повний доступ до сервера через додаток SelfPrivacy.",
-            "this_device": "Ці пристрої",
+            "this_device": "Цей пристрій",
             "other_devices": "Інші пристрої",
             "authorize_new_device": "Авторизувати новий пристрій"
         }
