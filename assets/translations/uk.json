@@ -41,7 +41,8 @@
         "dark_theme_title": "Темна тема",
         "dark_theme_description": "Змінити тему додатка",
         "reset_config_description": "Скинути API ключі та root користовача",
-        "delete_server_title": "Видалити сервер"
+        "delete_server_title": "Видалити сервер",
+        "delete_server_description": "Це видалить ваш сервер. Він більше не буде доступний."
     },
     "ssh": {
         "delete_confirm_question": "Ви впевнені, що хочете видалити SSH-ключ?",
@@ -52,13 +53,17 @@
         "subtitle_with_keys": "{} ключів",
         "subtitle_without_keys": "Ключів немає",
         "no_key_name": "Безіменний ключ",
-        "root_title": "Це ключі суперкористувача"
+        "root_title": "Це ключі суперкористувача",
+        "input_label": "Публічний ЕД25519 або  РСА ключ"
     },
     "more_page": {
         "about_project": "Про нас",
         "create_ssh_key": "SSH-ключі суперкористовача",
         "console": "Консоль",
-        "application_settings": "Налаштування додатка"
+        "application_settings": "Налаштування додатка",
+        "configuration_wizard": "Майстер установки",
+        "about_application": "Про нас",
+        "onboarding": "Адаптація"
     },
     "console_page": {
         "title": "Консоль",
@@ -70,10 +75,13 @@
     "about_application_page": {
         "application_version_text": "Версія додатку v.{}",
         "api_version_text": "Версія API сервера v.{}",
-        "privacy_policy": "Політика конфіденційності"
+        "privacy_policy": "Політика конфіденційності",
+        "title": "Про нас"
     },
     "onboarding": {
         "page1_title": "Цифрова незалежність, доступна кожному",
-        "page2_server_provider_title": "Сервер-провайдер"
+        "page2_server_provider_title": "Сервер-провайдер",
+        "page2_title": "Конфіденційність-це не хмара, це твій персональний центр обробки даних",
+        "page1_text": "Пошта, ВПН, Месенджер, соціальна мережа і багато іншого на твоєму приватному сервері, під твоїм контролем"
     }
 }
