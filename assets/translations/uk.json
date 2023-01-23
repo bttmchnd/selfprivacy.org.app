@@ -425,6 +425,8 @@
     },
     "modals": {
         "dns_removal_error": "Не вдалося видалити DNS-записи.",
-        "server_deletion_error": "Не вдалося видалити активний сервер."
+        "server_deletion_error": "Не вдалося видалити активний сервер.",
+        "server_validators_error": "Неможливо отримати доступні сервери.",
+        "already_exists": "Такий сервер вже існує."
     }
 }
