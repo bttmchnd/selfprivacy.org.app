@@ -177,7 +177,8 @@
         "confirm_server_description": "Знайдено ваш сервер! Підтвердіть, що він правильний:",
         "confirm_server_accept": "Так! Це воно",
         "confirm_server_decline": "Вибрати інший сервер",
-        "choose_server": "Виберіть ваш сервер"
+        "choose_server": "Виберіть ваш сервер",
+        "no_servers": "На вашому обліковому записі немає доступних серверів."
     },
     "resource_chart": {
         "month": "Місяць",
