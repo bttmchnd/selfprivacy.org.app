@@ -160,7 +160,8 @@
         "method_select_recovery_key": "Я маю ключ відновлення",
         "method_select_nothing": "Я не маю нічого з цього",
         "method_device_description": "Відкрийте програму на іншому пристрої та перейдіть на сторінку пристроїв. Натисніть \"Додати пристрій\", щоб отримати свій токен.",
-        "method_device_button": "Я отримав свій токен"
+        "method_device_button": "Я отримав свій токен",
+        "method_device_input_description": "Введіть токен авторизації"
     },
     "resource_chart": {
         "month": "Місяць",
