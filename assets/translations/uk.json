@@ -167,8 +167,10 @@
         "fallback_select_description": "Що у вас є? Виберіть перший доступний варіант:",
         "fallback_select_token_copy": "Копія токена автентифікації з іншої версії застосунку.",
         "fallback_select_root_ssh": "Root SSH доступ до сервера.",
-        "fallback_select_provider_console": "Доступ до серверної консолі мого провайдера.",
-        "authorization_failed": "Не можу авторизуватись за цим ключем"
+        "fallback_select_provider_console": "Доступ до серверної консолі мого продiвера.",
+        "authorization_failed": "Не можу авторизуватись за цим ключем",
+        "fallback_select_provider_console_hint": "Для прикладу: Hetzner.",
+        "server_provider_connected": "Підключіться до провайдера сервера"
     },
     "resource_chart": {
         "month": "Місяць",
