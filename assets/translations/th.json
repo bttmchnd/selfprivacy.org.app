@@ -1,4 +1,80 @@
 {
     "test": "th-test",
-    "locale": "th"
+    "locale": "th",
+    "basis": {
+        "later": "ข้ามไปที่การติดตั้งทีหลัง",
+        "no_data": "ไม่พบข้อมูล",
+        "providers_title": "ศูนย์กลางข้อมูล",
+        "select": "เลือก",
+        "services": "บริการ",
+        "users": "ผู้ใช้บริการ",
+        "more": "มาก",
+        "next": "ถัดไป",
+        "got_it": "ได้มา",
+        "settings": "ตั้งค่า",
+        "password": "รหัสผ่าน",
+        "create": "เพิ่มใหม่",
+        "confirmation": "การยืนยัน",
+        "cancel": "ยกเลิก",
+        "delete": "ลบ",
+        "close": "ปิด",
+        "domain": "โดเมน",
+        "saving": "กำลังบันทึก…",
+        "username": "ชื่อผู้ใช้",
+        "loading": "กำลังโหลด…",
+        "connect_to_existing": "เชื่อมต่อไปยังเซริฟเวอร์ที่มีอยู่แล้ว",
+        "reset": "รีเซ็ต",
+        "details": "รายละเอียด",
+        "wait": "รอ",
+        "remove": "ลบ",
+        "apply": "นำมาใช้",
+        "done": "เสร็จสิ้น",
+        "continue": "ต่อไป",
+        "alert": "แจ้งเตือน",
+        "providers": "ผู้ให้บริการ",
+        "services_title": "ความเป็นส่วนตัวของคุณและอิสระ",
+        "connect": "เชื่อมต่อ"
+    },
+    "more_page": {
+        "configuration_wizard": "การติดตั้งอย่างง่าย",
+        "create_ssh_key": "กุญแจ SSH ของผู้ใช้ระดับสูงสุด",
+        "about_project": "เกี่ยวกับพวกเรา",
+        "about_application": "เกี่ยวกับ",
+        "onboarding": "ออนบอร์ด",
+        "console": "คอนโซล",
+        "application_settings": "การตั้งค่าของแอพลิเคชั่น"
+    },
+    "about_us_page": {
+        "title": "เกี่ยวกับพวกเรา"
+    },
+    "about_application_page": {
+        "api_version_text": "API เซิฟเวอร์เวอร์ชั้น v.{}",
+        "title": "เกี่ยวกับ",
+        "application_version_text": "แอปพลิเคชั่น เวอร์ชั่น v.{}",
+        "privacy_policy": "นโยบายความเป็นส่วนตัว"
+    },
+    "application_settings": {
+        "dark_theme_description": "สลับธีมแอปพลิเคชั่นของคุณ",
+        "delete_server_description": "การกระทำนี้จะลบเซิฟเวอร์ของคุณทิ้งและคุณจะไม่สามารถเข้าถึงมันได้อีก",
+        "title": "การตั้งค่าแอปพลิเคชัน",
+        "dark_theme_title": "ธีมมืด",
+        "reset_config_title": "รีเซ็ตค่าดั้งเดิมการตั้งค่าของแอปพลิเคชั่น",
+        "reset_config_description": "รีเซ็ต api key และผู้ใช้งาน root",
+        "delete_server_title": "ลบเซิฟเวอร์"
+    },
+    "ssh": {
+        "create": "สร้างกุญแจ SSH",
+        "delete_confirm_question": "คุณแน่ใจนะว่าจะลบกุญแจ SSH นี้?",
+        "root_subtitle": "เจ้าของกุญแจเหล่านี้จะสามารถเข้าถึงเซิฟเวอร์และทำอะไรกับเซิฟเวอร์ก็ได้. โปรดเพิ่มกุญแจนี้ไปที่เซิฟเวอร์ของคุณเท่านั้น",
+        "title": "กุญแจ SSH",
+        "delete": "ลบกุญแจ SSH",
+        "subtitle_with_keys": "{} กุญแจ",
+        "subtitle_without_keys": "ไม่มีกุญแจ",
+        "no_key_name": "กุญแจไม่มีชื่อ",
+        "root_title": "นี่คือกุญแจของผู้ใช้สูงสุด"
+    },
+    "console_page": {
+        "title": "คอนโซล",
+        "waiting": "กำลังรอการเริ่มตั้น…"
+    }
 }
