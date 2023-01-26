@@ -54,6 +54,26 @@
     "about_application_page": {
         "title": "Über",
         "application_version_text": "Anwendungsversion v.{}",
-        "api_version_text": "Server API Version v.{}"
+        "api_version_text": "Server API Version v.{}",
+        "privacy_policy": "Datenschutzerklärung"
+    },
+    "application_settings": {
+        "title": "Anwendungseinstellungen",
+        "dark_theme_title": "Dunkles Thema",
+        "dark_theme_description": "Ihr Anwendungsdesign wechseln",
+        "reset_config_title": "Anwendungseinstellungen zurücksetzen",
+        "reset_config_description": "API Sclüssel und root Benutzer zurücksetzen",
+        "delete_server_title": "Server löschen",
+        "delete_server_description": "Das wird Ihren Server löschen. Es wird nicht mehr zugänglich sein."
+    },
+    "ssh": {
+        "title": "SSH Schlüssel",
+        "create": "SSH Schlüssel erstellen",
+        "delete": "SSH Schlüssel entfernen",
+        "delete_confirm_question": "Sind Sie sicher, dass Sie SSH SChlüssel entfernen wollen?",
+        "subtitle_with_keys": "{} Schlüssel",
+        "subtitle_without_keys": "Keine Slüssel",
+        "no_key_name": "Unbennanter Schlüssel",
+        "root_title": "Das sind superuser Schlüsseln"
     }
 }
