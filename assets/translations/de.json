@@ -1,4 +1,10 @@
 {
     "test": "de-test",
-    "locale": "de"
+    "locale": "de",
+    "basis": {
+        "providers": "Provider",
+        "password": "Passwort",
+        "create": "Hinzufügen",
+        "confirmation": "Bestätigung"
+    }
 }
