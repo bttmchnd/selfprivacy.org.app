@@ -12,7 +12,7 @@ cat /etc/nixos/userdata/tokens.json
         {
             "token": "token_to_copy",
             "name": "device_name",
-      "date": "date"
+            "date": "date"
         }
 ```
 
