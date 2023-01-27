@@ -54,7 +54,7 @@
         "subtitle_without_keys": "Ключів немає",
         "no_key_name": "Безіменний ключ",
         "root_title": "Це ключі суперкористувача",
-        "input_label": "Публічний ЕД25519 або РСА ключ"
+        "input_label": "Публічний ED25519 або RSA ключ"
     },
     "more_page": {
         "about_project": "Про нас",
