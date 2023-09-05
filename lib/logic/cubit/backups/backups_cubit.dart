@@ -120,6 +120,15 @@ class BackupsCubit extends ServerInstallationDependendCubit<BackupsState> {
             await backblaze.createKey(bucket.bucketId);
         login = key.applicationKeyId;
         password = key.applicationKey;
+        await getIt<ApiConfigModel>().storeBackblazeBucket(
+          BackblazeBucket(
+            bucketId: bucket.bucketId,
+            bucketName: bucket.bucketName,
+            encryptionKey: bucket.encryptionKey,
+            applicationKey: password,
+            applicationKeyId: login,
+          ),
+        );
       }
       final GenericResult result = await api.initializeRepository(
         InitializeRepositoryInput(
