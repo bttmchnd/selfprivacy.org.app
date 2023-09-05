@@ -109,7 +109,7 @@ class BackupsCubit extends ServerInstallationDependendCubit<BackupsState> {
 
   Future<void> reuploadKey() async {
     emit(state.copyWith(preventActions: true));
-    final BackblazeBucket? bucket = getIt<ApiConfigModel>().backblazeBucket;
+    BackblazeBucket? bucket = getIt<ApiConfigModel>().backblazeBucket;
     if (bucket == null) {
       emit(state.copyWith(isInitialized: false));
     } else {
@@ -120,15 +120,15 @@ class BackupsCubit extends ServerInstallationDependendCubit<BackupsState> {
             await backblaze.createKey(bucket.bucketId);
         login = key.applicationKeyId;
         password = key.applicationKey;
-        await getIt<ApiConfigModel>().storeBackblazeBucket(
-          BackblazeBucket(
-            bucketId: bucket.bucketId,
-            bucketName: bucket.bucketName,
-            encryptionKey: bucket.encryptionKey,
-            applicationKey: password,
-            applicationKeyId: login,
-          ),
+        bucket = BackblazeBucket(
+          bucketId: bucket.bucketId,
+          bucketName: bucket.bucketName,
+          encryptionKey: bucket.encryptionKey,
+          applicationKey: password,
+          applicationKeyId: login,
         );
+        await getIt<ApiConfigModel>().storeBackblazeBucket(bucket);
+        emit(state.copyWith(backblazeBucket: bucket));
       }
       final GenericResult result = await api.initializeRepository(
         InitializeRepositoryInput(
@@ -146,7 +146,7 @@ class BackupsCubit extends ServerInstallationDependendCubit<BackupsState> {
         return;
       } else {
         emit(state.copyWith(preventActions: false));
-        getIt<NavigationService>().showSnackBar('backup.reuploaded_key');
+        getIt<NavigationService>().showSnackBar('backup.reuploaded_key'.tr());
         await updateBackups();
       }
     }
