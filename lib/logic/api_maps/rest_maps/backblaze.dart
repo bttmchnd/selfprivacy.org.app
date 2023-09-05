@@ -206,7 +206,7 @@ class BackblazeApi extends RestApiMap {
             bucketId: rawBucket['bucketId'],
             bucketName: rawBucket['bucketName'],
             encryptionKey: configuration.encryptionKey,
-            applicationKeyId: credentials.keyId,
+            applicationKeyId: '',
             applicationKey: '',
           );
         }
