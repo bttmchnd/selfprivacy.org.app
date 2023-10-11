@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:selfprivacy/config/brand_colors.dart';
-import 'package:selfprivacy/config/text_themes.dart';
 import 'package:selfprivacy/logic/cubit/app_settings/app_settings_cubit.dart';
-import 'package:selfprivacy/ui/components/brand_icons/brand_icons.dart';
-import 'package:selfprivacy/ui/components/brand_text/brand_text.dart';
 
 class ProgressBar extends StatefulWidget {
   const ProgressBar({
     required this.steps,
     required this.activeIndex,
-    final super.key,
+    super.key,
   });
 
   final int activeIndex;
@@ -64,17 +60,10 @@ class _ProgressBarState extends State<ProgressBar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BrandText.h2('Progress'),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: even,
-        ),
-        const SizedBox(height: 7),
         Container(
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: BrandColors.gray4,
+            color: const Color(0xFFDDDDDD),
             borderRadius: BorderRadius.circular(5),
           ),
           child: LayoutBuilder(
@@ -83,10 +72,14 @@ class _ProgressBarState extends State<ProgressBar> {
               height: 5,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(5),
-                gradient: const LinearGradient(
+                color: Theme.of(context).colorScheme.surfaceVariant,
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: BrandColors.stableGradientColors,
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Theme.of(context).colorScheme.secondary
+                  ],
                 ),
               ),
               duration: const Duration(
@@ -94,11 +87,6 @@ class _ProgressBarState extends State<ProgressBar> {
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 5),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: odd,
         ),
       ],
     );
@@ -110,7 +98,6 @@ class _ProgressBarState extends State<ProgressBar> {
     final String? step,
   }) {
     final bool isActive = index == widget.activeIndex;
-    final bool checked = index < widget.activeIndex;
 
     style = isActive ? style!.copyWith(fontWeight: FontWeight.w700) : style;
     return Container(
@@ -122,15 +109,7 @@ class _ProgressBarState extends State<ProgressBar> {
         text: TextSpan(
           style: progressTextStyleLight,
           children: [
-            if (checked)
-              const WidgetSpan(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 2, right: 2),
-                  child: Icon(BrandIcons.check, size: 11),
-                ),
-              )
-            else
-              TextSpan(text: '${index + 1}.', style: style),
+            TextSpan(text: '${index + 1}.', style: style),
             TextSpan(text: step, style: style)
           ],
         ),
@@ -138,3 +117,13 @@ class _ProgressBarState extends State<ProgressBar> {
     );
   }
 }
+
+const TextStyle progressTextStyleLight = TextStyle(
+  fontSize: 11,
+  color: Colors.black,
+  height: 1.7,
+);
+
+final TextStyle progressTextStyleDark = progressTextStyleLight.copyWith(
+  color: Colors.white,
+);

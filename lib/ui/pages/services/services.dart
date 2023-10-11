@@ -1,57 +1,27 @@
-import 'dart:ui';
-
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:selfprivacy/config/brand_colors.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:selfprivacy/config/brand_theme.dart';
-import 'package:selfprivacy/config/text_themes.dart';
-import 'package:selfprivacy/logic/common_enum/common_enum.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
-import 'package:selfprivacy/logic/cubit/jobs/jobs_cubit.dart';
 import 'package:selfprivacy/logic/cubit/services/services_cubit.dart';
-import 'package:selfprivacy/logic/models/job.dart';
+import 'package:selfprivacy/logic/models/service.dart';
 import 'package:selfprivacy/logic/models/state_types.dart';
-import 'package:selfprivacy/ui/components/brand_button/brand_button.dart';
-import 'package:selfprivacy/ui/components/brand_cards/brand_cards.dart';
 import 'package:selfprivacy/ui/components/brand_header/brand_header.dart';
-import 'package:selfprivacy/ui/components/brand_switch/brand_switch.dart';
-import 'package:selfprivacy/ui/components/brand_text/brand_text.dart';
+import 'package:selfprivacy/ui/components/brand_icons/brand_icons.dart';
 import 'package:selfprivacy/ui/components/icon_status_mask/icon_status_mask.dart';
-import 'package:selfprivacy/ui/components/not_ready_card/not_ready_card.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:selfprivacy/ui/helpers/empty_page_placeholder.dart';
+import 'package:selfprivacy/ui/router/router.dart';
+import 'package:selfprivacy/utils/breakpoints.dart';
+import 'package:selfprivacy/utils/launch_url.dart';
 import 'package:selfprivacy/utils/ui_helpers.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
-import 'package:selfprivacy/ui/pages/root_route.dart';
-
-const switchableServices = [
-  ServiceTypes.passwordManager,
-  ServiceTypes.cloud,
-  ServiceTypes.socialNetwork,
-  ServiceTypes.git,
-  ServiceTypes.vpn,
-];
-
+@RoutePage()
 class ServicesPage extends StatefulWidget {
-  const ServicesPage({final super.key});
+  const ServicesPage({super.key});
 
   @override
   State<ServicesPage> createState() => _ServicesPageState();
-}
-
-void _launchURL(final url) async {
-  final canLaunch = await canLaunchUrlString(url);
-
-  if (canLaunch) {
-    try {
-      await launchUrlString(
-        url,
-      );
-    } catch (e) {
-      print(e);
-    }
-  } else {
-    throw 'Could not launch $url';
-  }
 }
 
 class _ServicesPageState extends State<ServicesPage> {
@@ -60,443 +30,186 @@ class _ServicesPageState extends State<ServicesPage> {
     final isReady = context.watch<ServerInstallationCubit>().state
         is ServerInstallationFinished;
 
+    final services = [...context.watch<ServicesCubit>().state.services];
+    services
+        .sort((final a, final b) => a.status.index.compareTo(b.status.index));
+
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(52),
-        child: BrandHeader(
-          title: 'basis.services'.tr(),
-        ),
-      ),
-      body: ListView(
-        padding: paddingH15V0,
-        children: [
-          BrandText.body1('services.title'.tr()),
-          const SizedBox(height: 24),
-          if (!isReady) ...[const NotReadyCard(), const SizedBox(height: 24)],
-          ...ServiceTypes.values
-              .map(
-                (final t) => Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: 30,
+      appBar: Breakpoints.small.isActive(context)
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(52),
+              child: BrandHeader(
+                title: 'basis.services'.tr(),
+              ),
+            )
+          : null,
+      body: !isReady
+          ? EmptyPagePlaceholder(
+              showReadyCard: true,
+              title: 'service_page.nothing_here'.tr(),
+              description: 'basis.please_connect'.tr(),
+              iconData: BrandIcons.box,
+            )
+          : RefreshIndicator(
+              onRefresh: () async {
+                await context.read<ServicesCubit>().reload();
+              },
+              child: ListView(
+                padding: paddingH15V0,
+                children: [
+                  Text(
+                    'basis.services_title'.tr(),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  child: _Card(serviceType: t),
-                ),
-              )
-              .toList()
-        ],
-      ),
+                  const SizedBox(height: 24),
+                  ...services.map(
+                    (final service) => Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: 30,
+                      ),
+                      child: _Card(service: service),
+                    ),
+                  )
+                ],
+              ),
+            ),
     );
   }
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.serviceType});
+  const _Card({required this.service});
 
-  final ServiceTypes serviceType;
+  final Service service;
   @override
   Widget build(final BuildContext context) {
     final isReady = context.watch<ServerInstallationCubit>().state
         is ServerInstallationFinished;
-    final changeTab = context.read<ChangeTab>().onPress;
-
-    final serviceState = context.watch<ServicesCubit>().state;
-    final jobsCubit = context.watch<JobsCubit>();
-    final jobState = jobsCubit.state;
-
-    final switchableService = switchableServices.contains(serviceType);
-    final hasSwitchJob = switchableService &&
-        jobState is JobsStateWithJobs &&
-        jobState.jobList.any(
-          (final el) => el is ServiceToggleJob && el.type == serviceType,
-        );
-
-    final isSwitchOn = isReady &&
-        (!switchableServices.contains(serviceType) ||
-            serviceState.isEnableByType(serviceType));
 
     final config = context.watch<ServerInstallationCubit>().state;
     final domainName = UiHelpers.getDomainName(config);
 
-    return GestureDetector(
-      onTap: isSwitchOn
-          ? () => showDialog<void>(
-                context: context,
-                // isScrollControlled: true,
-                // backgroundColor: Colors.transparent,
-                builder: (final BuildContext context) => _ServiceDetails(
-                  serviceType: serviceType,
-                  status:
-                      isSwitchOn ? StateType.stable : StateType.uninitialized,
-                  title: serviceType.title,
-                  icon: serviceType.icon,
-                  changeTab: changeTab,
-                ),
-              )
-          : null,
-      child: BrandCards.big(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconStatusMask(
-                  status:
-                      isSwitchOn ? StateType.stable : StateType.uninitialized,
-                  child: Icon(serviceType.icon, size: 30, color: Colors.white),
-                ),
-                if (isReady && switchableService) ...[
-                  const Spacer(),
-                  Builder(
-                    builder: (final context) {
-                      late bool isActive;
-                      if (hasSwitchJob) {
-                        isActive = (jobState.jobList.firstWhere(
-                          (final el) =>
-                              el is ServiceToggleJob && el.type == serviceType,
-                        ) as ServiceToggleJob)
-                            .needToTurnOn;
-                      } else {
-                        isActive = serviceState.isEnableByType(serviceType);
-                      }
+    StateType getStatus(final ServiceStatus status) {
+      switch (status) {
+        case ServiceStatus.active:
+          return StateType.stable;
+        case ServiceStatus.activating:
+          return StateType.stable;
+        case ServiceStatus.deactivating:
+          return StateType.uninitialized;
+        case ServiceStatus.inactive:
+          return StateType.uninitialized;
+        case ServiceStatus.failed:
+          return StateType.error;
+        case ServiceStatus.off:
+          return StateType.uninitialized;
+        case ServiceStatus.reloading:
+          return StateType.stable;
+      }
+    }
 
-                      return BrandSwitch(
-                        value: isActive,
-                        onChanged: (final value) =>
-                            jobsCubit.createOrRemoveServiceToggleJob(
-                          ServiceToggleJob(
-                            type: serviceType,
-                            needToTurnOn: value,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ]
-              ],
-            ),
-            ClipRect(
-              child: Stack(
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkResponse(
+        highlightShape: BoxShape.rectangle,
+        onTap: isReady
+            ? () => context.pushRoute(
+                  ServiceRoute(serviceId: service.id),
+                )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 10),
-                      BrandText.h2(serviceType.title),
-                      const SizedBox(height: 10),
-                      if (serviceType.subdomain != '')
-                        Column(
-                          children: [
-                            GestureDetector(
-                              onTap: () => _launchURL(
-                                'https://${serviceType.subdomain}.$domainName',
-                              ),
-                              child: Text(
-                                '${serviceType.subdomain}.$domainName',
-                                style: TextStyle(
-                                  color:
-                                      Theme.of(context).colorScheme.secondary,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                        ),
-                      if (serviceType == ServiceTypes.mail)
-                        Column(
-                          children: [
-                            Text(
-                              domainName,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                        ),
-                      BrandText.body2(serviceType.loginInfo),
-                      const SizedBox(height: 10),
-                      BrandText.body2(serviceType.subtitle),
-                      const SizedBox(height: 10),
-                    ],
-                  ),
-                  if (hasSwitchJob)
-                    Positioned(
-                      bottom: 24,
-                      left: 0,
-                      right: 0,
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(
-                          sigmaX: 3,
-                          sigmaY: 2,
-                        ),
-                        child: BrandText.h2(
-                          'jobs.runJobs'.tr(),
-                          textAlign: TextAlign.center,
-                        ),
+                  IconStatusMask(
+                    status: getStatus(service.status),
+                    icon: SvgPicture.string(
+                      service.svgIcon,
+                      width: 30.0,
+                      height: 30.0,
+                      colorFilter: const ColorFilter.mode(
+                        Colors.white,
+                        BlendMode.srcIn,
                       ),
-                    )
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    service.displayName,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
                 ],
               ),
-            )
-          ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  if (service.url != '' && service.url != null)
+                    Column(
+                      children: [
+                        _ServiceLink(
+                          url: service.url ?? '',
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  if (service.id == 'mailserver')
+                    Column(
+                      children: [
+                        _ServiceLink(
+                          url: domainName,
+                          isActive: false,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  Text(
+                    service.description,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    service.loginInfo,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.secondary,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              )
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ServiceDetails extends StatelessWidget {
-  const _ServiceDetails({
-    required this.serviceType,
-    required this.icon,
-    required this.status,
-    required this.title,
-    required this.changeTab,
+class _ServiceLink extends StatelessWidget {
+  const _ServiceLink({
+    required this.url,
+    this.isActive = true,
   });
 
-  final ServiceTypes serviceType;
-  final IconData icon;
-  final StateType status;
-  final String title;
-  final ValueChanged<int> changeTab;
+  final String url;
+  final bool isActive;
 
   @override
-  Widget build(final BuildContext context) {
-    late Widget child;
-
-    final config = context.watch<ServerInstallationCubit>().state;
-    final domainName = UiHelpers.getDomainName(config);
-
-    final linksStyle = body1Style.copyWith(
-      fontSize: 15,
-      color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.white
-          : BrandColors.black,
-      fontWeight: FontWeight.bold,
-      decoration: TextDecoration.underline,
-    );
-
-    final textStyle = body1Style.copyWith(
-      color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.white
-          : BrandColors.black,
-    );
-    switch (serviceType) {
-      case ServiceTypes.mail:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.mail.bottom_sheet.1'.tr(args: [domainName]),
-                style: textStyle,
+  Widget build(final BuildContext context) => GestureDetector(
+        onTap: isActive
+            ? () => launchURL(
+                  url,
+                )
+            : null,
+        child: Text(
+          url,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                decoration: TextDecoration.underline,
               ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    child: Text(
-                      'services.mail.bottom_sheet.2'.tr(),
-                      style: linksStyle,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      changeTab(2);
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.messenger:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text:
-                    'services.messenger.bottom_sheet.1'.tr(args: [domainName]),
-                style: textStyle,
-              )
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.passwordManager:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.password_manager.bottom_sheet.1'
-                    .tr(args: [domainName]),
-                style: textStyle,
-              ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    onTap: () => _launchURL('https://password.$domainName'),
-                    child: Text(
-                      'password.$domainName',
-                      style: linksStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.video:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.video.bottom_sheet.1'.tr(args: [domainName]),
-                style: textStyle,
-              ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    onTap: () => _launchURL('https://meet.$domainName'),
-                    child: Text(
-                      'meet.$domainName',
-                      style: linksStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.cloud:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.cloud.bottom_sheet.1'.tr(args: [domainName]),
-                style: textStyle,
-              ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    onTap: () => _launchURL('https://cloud.$domainName'),
-                    child: Text(
-                      'cloud.$domainName',
-                      style: linksStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.socialNetwork:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.social_network.bottom_sheet.1'
-                    .tr(args: [domainName]),
-                style: textStyle,
-              ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    onTap: () => _launchURL('https://social.$domainName'),
-                    child: Text(
-                      'social.$domainName',
-                      style: linksStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.git:
-        child = RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'services.git.bottom_sheet.1'.tr(args: [domainName]),
-                style: textStyle,
-              ),
-              const WidgetSpan(child: SizedBox(width: 5)),
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 0.8),
-                  child: GestureDetector(
-                    onTap: () => _launchURL('https://git.$domainName'),
-                    child: Text(
-                      'git.$domainName',
-                      style: linksStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case ServiceTypes.vpn:
-        child = Text(
-          'services.vpn.bottom_sheet.1'.tr(),
-        );
-    }
-
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: SingleChildScrollView(
-        child: SizedBox(
-          width: 350,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: paddingH15V30,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconStatusMask(
-                      status: status,
-                      child: Icon(icon, size: 40, color: Colors.white),
-                    ),
-                    const SizedBox(height: 10),
-                    BrandText.h2(title),
-                    const SizedBox(height: 10),
-                    child,
-                    const SizedBox(height: 40),
-                    Center(
-                      child: Container(
-                        child: BrandButton.rised(
-                          onPressed: () => Navigator.of(context).pop(),
-                          text: 'basis.close'.tr(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            ],
-          ),
         ),
-      ),
-    );
-  }
+      );
 }

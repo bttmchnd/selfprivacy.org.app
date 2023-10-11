@@ -4,13 +4,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
-import 'package:selfprivacy/logic/models/hive/backblaze_credential.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
+import 'package:selfprivacy/logic/api_maps/rest_maps/backblaze.dart';
+import 'package:selfprivacy/logic/api_maps/tls_options.dart';
+import 'package:selfprivacy/logic/models/disk_size.dart';
+import 'package:selfprivacy/logic/models/hive/backblaze_bucket.dart';
+import 'package:selfprivacy/logic/models/hive/backups_credential.dart';
+import 'package:selfprivacy/logic/models/callback_dialogue_branching.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
-import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
-import 'package:selfprivacy/logic/models/server_basic_info.dart';
-
+import 'package:selfprivacy/logic/models/launch_installation_data.dart';
+import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_repository.dart';
+import 'package:selfprivacy/logic/models/price.dart';
+import 'package:selfprivacy/logic/models/server_basic_info.dart';
+import 'package:selfprivacy/logic/models/server_provider_location.dart';
+import 'package:selfprivacy/logic/models/server_type.dart';
+import 'package:selfprivacy/logic/providers/provider_settings.dart';
+import 'package:selfprivacy/logic/providers/providers_controller.dart';
+import 'package:selfprivacy/ui/helpers/modals.dart';
 
 export 'package:provider/provider.dart';
 
@@ -23,6 +35,8 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
       ServerInstallationRepository();
 
   Timer? timer;
+
+  final DiskSize initialStorage = DiskSize.fromGibibyte(10);
 
   Future<void> load() async {
     final ServerInstallationState state = await repository.load();
@@ -49,13 +63,116 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     }
   }
 
-  void setHetznerKey(final String hetznerKey) async {
-    await repository.saveHetznerKey(hetznerKey);
+  void setServerProviderType(final ServerProviderType providerType) async {
+    await repository.saveServerProviderType(providerType);
+    ProvidersController.initServerProvider(
+      ServerProviderSettings(provider: providerType),
+    );
+  }
+
+  void setDnsProviderType(final DnsProviderType providerType) async {
+    await repository.saveDnsProviderType(providerType);
+    ProvidersController.initDnsProvider(
+      DnsProviderSettings(
+        provider: providerType,
+      ),
+    );
+  }
+
+  Future<bool?> isServerProviderApiTokenValid(
+    final String providerToken,
+  ) async {
+    final GenericResult<bool> apiResponse =
+        await ProvidersController.currentServerProvider!.tryInitApiByToken(
+      providerToken,
+    );
+
+    if (!apiResponse.success) {
+      getIt<NavigationService>().showSnackBar(
+        'initializing.could_not_connect'.tr(),
+      );
+      return null;
+    }
+
+    return apiResponse.data;
+  }
+
+  Future<bool?> isDnsProviderApiTokenValid(
+    final String providerToken,
+  ) async {
+    final GenericResult<bool> apiResponse =
+        await ProvidersController.currentDnsProvider!.tryInitApiByToken(
+      providerToken,
+    );
+
+    if (!apiResponse.success) {
+      getIt<NavigationService>().showSnackBar(
+        'initializing.could_not_connect'.tr(),
+      );
+      return null;
+    }
+
+    return apiResponse.data;
+  }
+
+  Future<List<ServerProviderLocation>> fetchAvailableLocations() async {
+    if (ProvidersController.currentServerProvider == null) {
+      return [];
+    }
+
+    final GenericResult apiResponse = await ProvidersController
+        .currentServerProvider!
+        .getAvailableLocations();
+
+    if (!apiResponse.success) {
+      getIt<NavigationService>().showSnackBar(
+        'initializing.could_not_connect'.tr(),
+      );
+    }
+
+    return apiResponse.data;
+  }
+
+  Future<List<ServerType>> fetchAvailableTypesByLocation(
+    final ServerProviderLocation location,
+  ) async {
+    if (ProvidersController.currentServerProvider == null) {
+      return [];
+    }
+
+    final GenericResult apiResult = await ProvidersController
+        .currentServerProvider!
+        .getServerTypes(location: location);
+
+    if (!apiResult.success) {
+      getIt<NavigationService>().showSnackBar(
+        'initializing.could_not_connect'.tr(),
+      );
+    }
+
+    return apiResult.data;
+  }
+
+  Future<AdditionalPricing?> fetchAvailableAdditionalPricing() async {
+    AdditionalPricing? prices;
+    final pricingResult =
+        await ProvidersController.currentServerProvider!.getAdditionalPricing();
+    if (pricingResult.data == null || !pricingResult.success) {
+      getIt<NavigationService>().showSnackBar('server.pricing_error'.tr());
+      return prices;
+    }
+
+    prices = pricingResult.data;
+    return prices;
+  }
+
+  void setServerProviderKey(final String serverProviderKey) async {
+    await repository.saveServerProviderKey(serverProviderKey);
 
     if (state is ServerInstallationRecovery) {
       emit(
         (state as ServerInstallationRecovery).copyWith(
-          hetznerKey: hetznerKey,
+          providerApiToken: serverProviderKey,
           currentStep: RecoveryStep.serverSelection,
         ),
       );
@@ -63,29 +180,63 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     }
 
     emit(
-      (state as ServerInstallationNotFinished).copyWith(hetznerKey: hetznerKey),
+      (state as ServerInstallationNotFinished).copyWith(
+        providerApiToken: serverProviderKey,
+      ),
     );
   }
 
-  void setCloudflareKey(final String cloudFlareKey) async {
+  Future<void> setLocationIdentifier(final String locationId) async {
+    await ProvidersController.currentServerProvider!
+        .trySetServerLocation(locationId);
+  }
+
+  void setServerType(final ServerType serverType) async {
+    await repository.saveServerType(serverType);
+
+    emit(
+      (state as ServerInstallationNotFinished).copyWith(
+        serverTypeIdentificator: serverType.identifier,
+      ),
+    );
+  }
+
+  void setDnsApiToken(final String dnsApiToken) async {
     if (state is ServerInstallationRecovery) {
-      setAndValidateCloudflareToken(cloudFlareKey);
+      await setAndValidateDnsApiToken(dnsApiToken);
       return;
     }
-    await repository.saveCloudFlareKey(cloudFlareKey);
+    await repository.setDnsApiToken(dnsApiToken);
+
     emit(
       (state as ServerInstallationNotFinished)
-          .copyWith(cloudFlareKey: cloudFlareKey),
+          .copyWith(dnsApiToken: dnsApiToken),
     );
   }
 
   void setBackblazeKey(final String keyId, final String applicationKey) async {
-    final BackblazeCredential backblazeCredential = BackblazeCredential(
+    final BackupsCredential backblazeCredential = BackupsCredential(
       keyId: keyId,
       applicationKey: applicationKey,
+      provider: BackupsProviderType.backblaze,
     );
+    final BackblazeBucket? bucket;
     await repository.saveBackblazeKey(backblazeCredential);
     if (state is ServerInstallationRecovery) {
+      final configuration = await ServerApi(
+        customToken:
+            (state as ServerInstallationRecovery).serverDetails!.apiToken,
+        isWithToken: true,
+      ).getBackupsConfiguration();
+      if (configuration != null) {
+        try {
+          bucket = await BackblazeApi()
+              .fetchBucket(backblazeCredential, configuration);
+          await getIt<ApiConfigModel>().storeBackblazeBucket(bucket!);
+        } catch (e) {
+          print(e);
+        }
+      }
       finishRecoveryProcess(backblazeCredential);
       return;
     }
@@ -108,41 +259,54 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     emit((state as ServerInstallationNotFinished).copyWith(rootUser: rootUser));
   }
 
+  Future<void> onCreateServerSuccess(
+    final ServerHostingDetails serverDetails,
+  ) async {
+    await repository.saveServerDetails(serverDetails);
+    await ProvidersController.currentDnsProvider!.removeDomainRecords(
+      ip4: serverDetails.ip4,
+      domain: state.serverDomain!,
+    );
+    await ProvidersController.currentDnsProvider!.createDomainRecords(
+      ip4: serverDetails.ip4,
+      domain: state.serverDomain!,
+    );
+
+    emit(
+      (state as ServerInstallationNotFinished).copyWith(
+        isLoading: false,
+        serverDetails: serverDetails,
+        installationDialoguePopUp: null,
+      ),
+    );
+    runDelayed(startServerIfDnsIsOkay, const Duration(seconds: 30), null);
+  }
+
   void createServerAndSetDnsRecords() async {
-    final ServerInstallationNotFinished stateCopy =
-        state as ServerInstallationNotFinished;
-    void onCancel() => emit(
-          (state as ServerInstallationNotFinished).copyWith(isLoading: false),
-        );
+    emit((state as ServerInstallationNotFinished).copyWith(isLoading: true));
 
-    Future<void> onSuccess(final ServerHostingDetails serverDetails) async {
-      await repository.createDnsRecords(
-        serverDetails.ip4,
-        state.serverDomain!,
-        onCancel: onCancel,
-      );
+    final installationData = LaunchInstallationData(
+      rootUser: state.rootUser!,
+      dnsApiToken: state.dnsApiToken!,
+      dnsProviderType: state.serverDomain!.provider,
+      serverDomain: state.serverDomain!,
+      serverTypeId: state.serverTypeIdentificator!,
+      errorCallback: clearAppConfig,
+      successCallback: onCreateServerSuccess,
+      storageSize: initialStorage,
+    );
 
+    final result =
+        await ProvidersController.currentServerProvider!.launchInstallation(
+      installationData,
+    );
+
+    if (!result.success && result.data != null) {
       emit(
         (state as ServerInstallationNotFinished).copyWith(
-          isLoading: false,
-          serverDetails: serverDetails,
+          installationDialoguePopUp: result.data,
         ),
       );
-      runDelayed(startServerIfDnsIsOkay, const Duration(seconds: 30), null);
-    }
-
-    try {
-      emit((state as ServerInstallationNotFinished).copyWith(isLoading: true));
-      await repository.createServer(
-        state.rootUser!,
-        state.serverDomain!.domainName,
-        state.cloudFlareKey!,
-        state.backblazeCredential!,
-        onCancel: onCancel,
-        onSuccess: onSuccess,
-      );
-    } catch (e) {
-      emit(stateCopy);
     }
   }
 
@@ -167,6 +331,7 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
       final ServerHostingDetails server = await repository.startServer(
         dataState.serverDetails!,
       );
+
       await repository.saveServerDetails(server);
       await repository.saveIsServerStarted(true);
 
@@ -216,14 +381,13 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
         ),
       );
       timer = Timer(pauseDuration, () async {
-        final ServerHostingDetails hetznerServerDetails =
-            await repository.restart();
+        final ServerHostingDetails serverDetails = await repository.restart();
         await repository.saveIsServerResetedFirstTime(true);
-        await repository.saveServerDetails(hetznerServerDetails);
+        await repository.saveServerDetails(serverDetails);
 
         final ServerInstallationNotFinished newState = dataState.copyWith(
           isServerResetedFirstTime: true,
-          serverDetails: hetznerServerDetails,
+          serverDetails: serverDetails,
           isLoading: false,
         );
 
@@ -258,14 +422,13 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
         ),
       );
       timer = Timer(pauseDuration, () async {
-        final ServerHostingDetails hetznerServerDetails =
-            await repository.restart();
+        final ServerHostingDetails serverDetails = await repository.restart();
         await repository.saveIsServerResetedSecondTime(true);
-        await repository.saveServerDetails(hetznerServerDetails);
+        await repository.saveServerDetails(serverDetails);
 
         final ServerInstallationNotFinished newState = dataState.copyWith(
           isServerResetedSecondTime: true,
-          serverDetails: hetznerServerDetails,
+          serverDetails: serverDetails,
           isLoading: false,
         );
 
@@ -290,12 +453,25 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     emit(TimerState(dataState: dataState, isLoading: true));
 
     final bool isServerWorking = await repository.isHttpServerWorking();
+    TlsOptions.verifyCertificate = true;
 
     if (isServerWorking) {
-      await repository.createDkimRecord(dataState.serverDomain!);
-      await repository.saveHasFinalChecked(true);
-
-      emit(dataState.finish());
+      bool dkimCreated = true;
+      try {
+        await repository.createDkimRecord(dataState.serverDomain!);
+      } catch (e) {
+        dkimCreated = false;
+      }
+      if (dkimCreated) {
+        await repository.saveHasFinalChecked(true);
+        emit(dataState.finish());
+      } else {
+        runDelayed(
+          finishCheckIfServerIsOkay,
+          const Duration(seconds: 60),
+          dataState,
+        );
+      }
     } else {
       runDelayed(
         finishCheckIfServerIsOkay,
@@ -327,8 +503,7 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
   void submitDomainForAccessRecovery(final String domain) async {
     final ServerDomain serverDomain = ServerDomain(
       domainName: domain,
-      provider: DnsProvider.unknown,
-      zoneId: '',
+      provider: DnsProviderType.unknown,
     );
     final ServerRecoveryCapabilities recoveryCapabilities =
         await repository.getRecoveryCapabilities(serverDomain);
@@ -379,11 +554,43 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
         token,
         dataState.recoveryCapabilities,
       );
-      await repository.saveServerDetails(serverDetails);
+      final ServerProviderType serverProvider = await ServerApi(
+        customToken: serverDetails.apiToken,
+        isWithToken: true,
+      ).getServerProviderType();
+      final dnsProvider = await ServerApi(
+        customToken: serverDetails.apiToken,
+        isWithToken: true,
+      ).getDnsProviderType();
+      if (serverProvider == ServerProviderType.unknown ||
+          dnsProvider == DnsProviderType.unknown) {
+        getIt<NavigationService>()
+            .showSnackBar('recovering.generic_error'.tr());
+        return;
+      }
+      final newServerDetails = ServerHostingDetails(
+        provider: serverProvider,
+        apiToken: serverDetails.apiToken,
+        createTime: serverDetails.createTime,
+        id: serverDetails.id,
+        ip4: serverDetails.ip4,
+        volume: serverDetails.volume,
+        startTime: serverDetails.startTime,
+      );
+      final newServerDomain = ServerDomain(
+        domainName: serverDomain.domainName,
+        provider: dnsProvider,
+      );
+      await repository.saveServerDetails(newServerDetails);
+      await repository.saveDnsProviderType(dnsProvider);
+      await repository.saveDomain(newServerDomain);
+      setServerProviderType(serverProvider);
+      setDnsProviderType(dnsProvider);
       emit(
         dataState.copyWith(
-          serverDetails: serverDetails,
-          currentStep: RecoveryStep.hetznerToken,
+          serverDetails: newServerDetails,
+          serverDomain: newServerDomain,
+          currentStep: RecoveryStep.serverProviderToken,
         ),
       );
     } on ServerAuthorizationException {
@@ -417,11 +624,11 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
           ),
         );
         break;
-      case RecoveryStep.serverSelection:
-        repository.deleteHetznerKey();
+      case RecoveryStep.dnsProviderToken:
+        repository.deleteServerDetails();
         emit(
           dataState.copyWith(
-            currentStep: RecoveryStep.hetznerToken,
+            currentStep: RecoveryStep.serverSelection,
           ),
         );
         break;
@@ -459,22 +666,32 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     }
   }
 
-  Future<List<ServerBasicInfoWithValidators>>
-      getServersOnHetznerAccount() async {
+  Future<List<ServerBasicInfoWithValidators>> getAvailableServers() async {
     final ServerInstallationRecovery dataState =
         state as ServerInstallationRecovery;
     final List<ServerBasicInfo> servers =
-        await repository.getServersOnHetznerAccount();
-    final Iterable<ServerBasicInfoWithValidators> validated = servers.map(
-      (final ServerBasicInfo server) =>
-          ServerBasicInfoWithValidators.fromServerBasicInfo(
-        serverBasicInfo: server,
-        isIpValid: server.ip == dataState.serverDetails?.ip4,
-        isReverseDnsValid:
-            server.reverseDns == dataState.serverDomain?.domainName,
-      ),
-    );
-    return validated.toList();
+        await repository.getServersOnProviderAccount();
+    List<ServerBasicInfoWithValidators> validatedList = [];
+    try {
+      final Iterable<ServerBasicInfoWithValidators> validated = servers.map(
+        (final ServerBasicInfo server) =>
+            ServerBasicInfoWithValidators.fromServerBasicInfo(
+          serverBasicInfo: server,
+          isIpValid: server.ip == dataState.serverDetails?.ip4,
+          isReverseDnsValid:
+              server.reverseDns == dataState.serverDomain?.domainName ||
+                  server.reverseDns ==
+                      dataState.serverDomain?.domainName.split('.')[0],
+        ),
+      );
+      validatedList = validated.toList();
+    } catch (e) {
+      print(e);
+      getIt<NavigationService>()
+          .showSnackBar('modals.server_validators_error'.tr());
+    }
+
+    return validatedList;
   }
 
   Future<void> setServerId(final ServerBasicInfo server) async {
@@ -489,101 +706,125 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
       id: server.id,
       createTime: server.created,
       volume: ServerVolume(
-        id: server.volumeId,
+        id: 0,
         name: 'recovered_volume',
+        sizeByte: 0,
+        serverId: server.id,
+        linuxDevice: '',
       ),
       apiToken: dataState.serverDetails!.apiToken,
-      provider: ServerProvider.hetzner,
+      provider: ServerProviderType.hetzner,
     );
     await repository.saveDomain(serverDomain);
     await repository.saveServerDetails(serverDetails);
     emit(
       dataState.copyWith(
         serverDetails: serverDetails,
-        currentStep: RecoveryStep.cloudflareToken,
+        currentStep: RecoveryStep.dnsProviderToken,
       ),
     );
   }
 
-  Future<void> setAndValidateCloudflareToken(final String token) async {
+  Future<void> setAndValidateDnsApiToken(final String token) async {
     final ServerInstallationRecovery dataState =
         state as ServerInstallationRecovery;
     final ServerDomain? serverDomain = dataState.serverDomain;
     if (serverDomain == null) {
       return;
     }
-    final String? zoneId =
-        await repository.getDomainId(token, serverDomain.domainName);
-    if (zoneId == null) {
+    final isTokenValid =
+        await repository.validateDnsToken(token, serverDomain.domainName);
+    if (!isTokenValid) {
       getIt<NavigationService>()
           .showSnackBar('recovering.domain_not_available_on_token'.tr());
       return;
     }
+    final dnsProviderType = await ServerApi(
+      customToken: dataState.serverDetails!.apiToken,
+      isWithToken: true,
+    ).getDnsProviderType();
     await repository.saveDomain(
       ServerDomain(
         domainName: serverDomain.domainName,
-        zoneId: zoneId,
-        provider: DnsProvider.cloudflare,
+        provider: dnsProviderType,
       ),
     );
-    await repository.saveCloudFlareKey(token);
     emit(
       dataState.copyWith(
         serverDomain: ServerDomain(
           domainName: serverDomain.domainName,
-          zoneId: zoneId,
-          provider: DnsProvider.cloudflare,
+          provider: dnsProviderType,
         ),
-        cloudFlareKey: token,
+        dnsApiToken: token,
         currentStep: RecoveryStep.backblazeToken,
       ),
     );
   }
 
   void finishRecoveryProcess(
-    final BackblazeCredential backblazeCredential,
+    final BackupsCredential backblazeCredential,
   ) async {
     await repository.saveIsServerStarted(true);
     await repository.saveIsServerResetedFirstTime(true);
     await repository.saveIsServerResetedSecondTime(true);
     await repository.saveHasFinalChecked(true);
     await repository.saveIsRecoveringServer(false);
+    final serverType = await ProvidersController.currentServerProvider!
+        .getServerType(state.serverDetails!.id);
+    await repository.saveServerType(serverType.data!);
+    await ProvidersController.currentServerProvider!
+        .trySetServerLocation(serverType.data!.location.identifier);
     final User mainUser = await repository.getMainUser();
     await repository.saveRootUser(mainUser);
     final ServerInstallationRecovery updatedState =
         (state as ServerInstallationRecovery).copyWith(
       backblazeCredential: backblazeCredential,
       rootUser: mainUser,
+      serverTypeIdentificator: serverType.data!.identifier,
     );
     emit(updatedState.finish());
   }
 
   @override
   void onChange(final Change<ServerInstallationState> change) {
+    if (change.nextState.installationDialoguePopUp != null &&
+        change.currentState.installationDialoguePopUp !=
+            change.nextState.installationDialoguePopUp) {
+      final branching = change.nextState.installationDialoguePopUp;
+      showPopUpAlert(
+        alertTitle: branching!.title,
+        description: branching.description,
+        actionButtonTitle: branching.choices[1].title,
+        actionButtonOnPressed: () async {
+          final branchingResult = await branching.choices[1].callback!();
+          if (!branchingResult.success) {
+            emit(
+              (state as ServerInstallationNotFinished).copyWith(
+                installationDialoguePopUp: branchingResult.data,
+              ),
+            );
+          }
+        },
+        cancelButtonTitle: branching.choices[0].title,
+        cancelButtonOnPressed: () async {
+          final branchingResult = await branching.choices[0].callback!();
+          if (!branchingResult.success) {
+            emit(
+              (state as ServerInstallationNotFinished).copyWith(
+                installationDialoguePopUp: branchingResult.data,
+              ),
+            );
+          }
+        },
+      );
+    }
     super.onChange(change);
-    print('================================');
-    print('ServerInstallationState changed!');
-    print('Current type: ${change.nextState.runtimeType}');
-    print('Hetzner key: ${change.nextState.hetznerKey}');
-    print('Cloudflare key: ${change.nextState.cloudFlareKey}');
-    print('Domain: ${change.nextState.serverDomain}');
-    print('BackblazeCredential: ${change.nextState.backblazeCredential}');
-    if (change.nextState is ServerInstallationRecovery) {
-      print(
-        'Recovery Step: ${(change.nextState as ServerInstallationRecovery).currentStep}',
-      );
-      print(
-        'Recovery Capabilities: ${(change.nextState as ServerInstallationRecovery).recoveryCapabilities}',
-      );
-    }
-    if (change.nextState is TimerState) {
-      print('Timer: ${(change.nextState as TimerState).duration}');
-    }
   }
 
   void clearAppConfig() {
     closeTimer();
-
+    ProvidersController.clearProviders();
+    TlsOptions.verifyCertificate = false;
     repository.clearAppConfig();
     emit(const ServerInstallationEmpty());
   }
@@ -592,14 +833,18 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
     closeTimer();
 
     if (state.serverDetails != null) {
-      await repository.deleteServer(state.serverDomain!);
+      final bool deletionResult =
+          await repository.deleteServer(state.serverDomain!);
+      if (!deletionResult) {
+        return;
+      }
     }
     await repository.deleteServerRelatedRecords();
     emit(
       ServerInstallationNotFinished(
-        hetznerKey: state.hetznerKey,
+        providerApiToken: state.providerApiToken,
         serverDomain: state.serverDomain,
-        cloudFlareKey: state.cloudFlareKey,
+        dnsApiToken: state.dnsApiToken,
         backblazeCredential: state.backblazeCredential,
         rootUser: state.rootUser,
         serverDetails: null,

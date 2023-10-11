@@ -1,10 +1,12 @@
 import 'package:cubit_form/cubit_form.dart';
+import 'package:selfprivacy/logic/api_maps/rest_maps/dns_providers/desired_dns_record.dart';
 import 'package:selfprivacy/logic/cubit/app_config_dependent/authentication_dependend_cubit.dart';
 import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/models/json/dns_records.dart';
 
-import 'package:selfprivacy/logic/api_maps/cloudflare.dart';
-import 'package:selfprivacy/logic/api_maps/server.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
+import 'package:selfprivacy/logic/providers/providers_controller.dart';
+import 'package:selfprivacy/utils/network_utils.dart';
 
 part 'dns_records_state.dart';
 
@@ -17,81 +19,51 @@ class DnsRecordsCubit
         );
 
   final ServerApi api = ServerApi();
-  final CloudflareApi cloudflare = CloudflareApi();
 
   @override
   Future<void> load() async {
     emit(
       DnsRecordsState(
         dnsState: DnsRecordsStatus.refreshing,
-        dnsRecords: _getDesiredDnsRecords(
-          serverInstallationCubit.state.serverDomain?.domainName,
-          '',
-          '',
-        ),
+        dnsRecords:
+            ProvidersController.currentDnsProvider?.getDesiredDnsRecords(
+                  serverInstallationCubit.state.serverDomain?.domainName,
+                  '',
+                  '',
+                ) ??
+                [],
       ),
     );
-    print('Loading DNS status');
+
     if (serverInstallationCubit.state is ServerInstallationFinished) {
       final ServerDomain? domain = serverInstallationCubit.state.serverDomain;
       final String? ipAddress =
           serverInstallationCubit.state.serverDetails?.ip4;
-      if (domain != null && ipAddress != null) {
-        final List<DnsRecord> records =
-            await cloudflare.getDnsRecords(cloudFlareDomain: domain);
-        final String? dkimPublicKey = await api.getDkim();
-        final List<DesiredDnsRecord> desiredRecords =
-            _getDesiredDnsRecords(domain.domainName, ipAddress, dkimPublicKey);
-        final List<DesiredDnsRecord> foundRecords = [];
-        for (final DesiredDnsRecord record in desiredRecords) {
-          if (record.description ==
-              'providers.domain.record_description.dkim') {
-            final DnsRecord foundRecord = records.firstWhere(
-              (final r) => r.name == record.name && r.type == record.type,
-              orElse: () => DnsRecord(
-                name: record.name,
-                type: record.type,
-                content: '',
-                ttl: 800,
-                proxied: false,
-              ),
-            );
-            // remove all spaces and tabulators from
-            // the foundRecord.content and the record.content
-            // to compare them
-            final String? foundContent =
-                foundRecord.content?.replaceAll(RegExp(r'\s+'), '');
-            final String content =
-                record.content.replaceAll(RegExp(r'\s+'), '');
-            if (foundContent == content) {
-              foundRecords.add(record.copyWith(isSatisfied: true));
-            } else {
-              foundRecords.add(record.copyWith(isSatisfied: false));
-            }
-          } else {
-            if (records.any(
-              (final r) =>
-                  r.name == record.name &&
-                  r.type == record.type &&
-                  r.content == record.content,
-            )) {
-              foundRecords.add(record.copyWith(isSatisfied: true));
-            } else {
-              foundRecords.add(record.copyWith(isSatisfied: false));
-            }
-          }
-        }
-        emit(
-          DnsRecordsState(
-            dnsRecords: foundRecords,
-            dnsState: foundRecords.any((final r) => r.isSatisfied == false)
-                ? DnsRecordsStatus.error
-                : DnsRecordsStatus.good,
-          ),
-        );
-      } else {
+      if (domain == null && ipAddress == null) {
         emit(const DnsRecordsState());
+        return;
       }
+
+      final foundRecords =
+          await ProvidersController.currentDnsProvider!.validateDnsRecords(
+        domain!,
+        ipAddress!,
+        extractDkimRecord(await api.getDnsRecords())?.content ?? '',
+      );
+
+      if (!foundRecords.success || foundRecords.data.isEmpty) {
+        emit(const DnsRecordsState());
+        return;
+      }
+
+      emit(
+        DnsRecordsState(
+          dnsRecords: foundRecords.data,
+          dnsState: foundRecords.data.any((final r) => r.isSatisfied == false)
+              ? DnsRecordsStatus.error
+              : DnsRecordsStatus.good,
+        ),
+      );
     }
   }
 
@@ -103,7 +75,7 @@ class DnsRecordsCubit
 
   @override
   Future<void> clear() async {
-    emit(const DnsRecordsState(dnsState: DnsRecordsStatus.error));
+    emit(const DnsRecordsState(dnsState: DnsRecordsStatus.uninitialized));
   }
 
   Future<void> refresh() async {
@@ -115,93 +87,23 @@ class DnsRecordsCubit
     emit(state.copyWith(dnsState: DnsRecordsStatus.refreshing));
     final ServerDomain? domain = serverInstallationCubit.state.serverDomain;
     final String? ipAddress = serverInstallationCubit.state.serverDetails?.ip4;
-    final String? dkimPublicKey = await api.getDkim();
-    await cloudflare.removeSimilarRecords(cloudFlareDomain: domain!);
-    await cloudflare.createMultipleDnsRecords(
-      cloudFlareDomain: domain,
+    await ProvidersController.currentDnsProvider!.removeDomainRecords(
+      domain: domain!,
+    );
+    await ProvidersController.currentDnsProvider!.createDomainRecords(
+      domain: domain,
       ip4: ipAddress,
     );
-    await cloudflare.setDkim(dkimPublicKey ?? '', domain);
-    await load();
-  }
 
-  List<DesiredDnsRecord> _getDesiredDnsRecords(
-    final String? domainName,
-    final String? ipAddress,
-    final String? dkimPublicKey,
-  ) {
-    if (domainName == null || ipAddress == null || dkimPublicKey == null) {
-      return [];
+    final List<DnsRecord> records = await api.getDnsRecords();
+    final DnsRecord? dkimRecord = extractDkimRecord(records);
+    if (dkimRecord != null) {
+      await ProvidersController.currentDnsProvider!.setDnsRecord(
+        dkimRecord,
+        domain,
+      );
     }
-    return [
-      DesiredDnsRecord(
-        name: domainName,
-        content: ipAddress,
-        description: 'providers.domain.record_description.root',
-      ),
-      DesiredDnsRecord(
-        name: 'api.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.api',
-      ),
-      DesiredDnsRecord(
-        name: 'cloud.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.cloud',
-      ),
-      DesiredDnsRecord(
-        name: 'git.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.git',
-      ),
-      DesiredDnsRecord(
-        name: 'meet.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.meet',
-      ),
-      DesiredDnsRecord(
-        name: 'social.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.social',
-      ),
-      DesiredDnsRecord(
-        name: 'password.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.password',
-      ),
-      DesiredDnsRecord(
-        name: 'vpn.$domainName',
-        content: ipAddress,
-        description: 'providers.domain.record_description.vpn',
-      ),
-      DesiredDnsRecord(
-        name: domainName,
-        content: domainName,
-        description: 'providers.domain.record_description.mx',
-        type: 'MX',
-        category: DnsRecordsCategory.email,
-      ),
-      DesiredDnsRecord(
-        name: '_dmarc.$domainName',
-        content: 'v=DMARC1; p=none',
-        description: 'providers.domain.record_description.dmarc',
-        type: 'TXT',
-        category: DnsRecordsCategory.email,
-      ),
-      DesiredDnsRecord(
-        name: domainName,
-        content: 'v=spf1 a mx ip4:$ipAddress -all',
-        description: 'providers.domain.record_description.spf',
-        type: 'TXT',
-        category: DnsRecordsCategory.email,
-      ),
-      DesiredDnsRecord(
-        name: 'selector._domainkey.$domainName',
-        content: dkimPublicKey,
-        description: 'providers.domain.record_description.dkim',
-        type: 'TXT',
-        category: DnsRecordsCategory.email,
-      ),
-    ];
+
+    await load();
   }
 }

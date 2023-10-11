@@ -1,30 +1,26 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:basic_utils/basic_utils.dart';
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/config/hive_config.dart';
-import 'package:selfprivacy/logic/api_maps/cloudflare.dart';
-import 'package:selfprivacy/logic/api_maps/hetzner.dart';
-import 'package:selfprivacy/logic/api_maps/server.dart';
-import 'package:selfprivacy/logic/common_enum/common_enum.dart';
-import 'package:selfprivacy/logic/models/hive/backblaze_credential.dart';
+import 'package:selfprivacy/logic/models/json/dns_records.dart';
+import 'package:selfprivacy/logic/providers/provider_settings.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
+import 'package:selfprivacy/logic/api_maps/tls_options.dart';
+import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
+import 'package:selfprivacy/logic/models/hive/backups_credential.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
 import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
 import 'package:selfprivacy/logic/models/json/device_token.dart';
-import 'package:selfprivacy/logic/models/json/hetzner_server_info.dart';
-import 'package:selfprivacy/logic/models/message.dart';
 import 'package:selfprivacy/logic/models/server_basic_info.dart';
-import 'package:selfprivacy/ui/components/action_button/action_button.dart';
-import 'package:selfprivacy/ui/components/brand_alert/brand_alert.dart';
-
-import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
+import 'package:selfprivacy/logic/models/server_type.dart';
+import 'package:selfprivacy/logic/providers/providers_controller.dart';
+import 'package:selfprivacy/utils/network_utils.dart';
+import 'package:selfprivacy/utils/platform_adapter.dart';
 
 class IpNotFoundException implements Exception {
   IpNotFoundException(this.message);
@@ -41,42 +37,97 @@ class ServerInstallationRepository {
   Box<User> usersBox = Hive.box(BNames.usersBox);
 
   Future<ServerInstallationState> load() async {
-    final String? hetznerToken = getIt<ApiConfigModel>().hetznerKey;
-    final String? cloudflareToken = getIt<ApiConfigModel>().cloudFlareKey;
+    final String? providerApiToken = getIt<ApiConfigModel>().serverProviderKey;
+    final String? location = getIt<ApiConfigModel>().serverLocation;
+    final String? dnsApiToken = getIt<ApiConfigModel>().dnsProviderKey;
+    final String? serverTypeIdentificator = getIt<ApiConfigModel>().serverType;
     final ServerDomain? serverDomain = getIt<ApiConfigModel>().serverDomain;
-    final BackblazeCredential? backblazeCredential =
+    final DnsProviderType? dnsProvider = getIt<ApiConfigModel>().dnsProvider;
+    final ServerProviderType? serverProvider =
+        getIt<ApiConfigModel>().serverProvider;
+    final BackupsCredential? backblazeCredential =
         getIt<ApiConfigModel>().backblazeCredential;
     final ServerHostingDetails? serverDetails =
         getIt<ApiConfigModel>().serverDetails;
 
-    if (box.get(BNames.hasFinalChecked, defaultValue: false)) {
-      return ServerInstallationFinished(
-        hetznerKey: hetznerToken!,
-        cloudFlareKey: cloudflareToken!,
-        serverDomain: serverDomain!,
-        backblazeCredential: backblazeCredential!,
-        serverDetails: serverDetails!,
-        rootUser: box.get(BNames.rootUser),
-        isServerStarted: box.get(BNames.isServerStarted, defaultValue: false),
-        isServerResetedFirstTime:
-            box.get(BNames.isServerResetedFirstTime, defaultValue: false),
-        isServerResetedSecondTime:
-            box.get(BNames.isServerResetedSecondTime, defaultValue: false),
+    if (serverProvider != null ||
+        (serverDetails != null &&
+            serverDetails.provider != ServerProviderType.unknown)) {
+      ProvidersController.initServerProvider(
+        ServerProviderSettings(
+          provider: serverProvider ?? serverDetails!.provider,
+          isAuthorized: providerApiToken != null,
+          location: location,
+        ),
       );
+    }
+
+    if (dnsProvider != null ||
+        (serverDomain != null &&
+            serverDomain.provider != DnsProviderType.unknown)) {
+      ProvidersController.initDnsProvider(
+        DnsProviderSettings(
+          isAuthorized: dnsApiToken != null,
+          provider: dnsProvider ?? serverDomain!.provider,
+        ),
+      );
+    }
+
+    if (box.get(BNames.hasFinalChecked, defaultValue: false)) {
+      TlsOptions.verifyCertificate = true;
+      if (serverTypeIdentificator == null && serverDetails != null) {
+        final finalServerType = await ProvidersController.currentServerProvider!
+            .getServerType(serverDetails.id);
+        await saveServerType(finalServerType.data!);
+        await ProvidersController.currentServerProvider!
+            .trySetServerLocation(finalServerType.data!.location.identifier);
+        return ServerInstallationFinished(
+          installationDialoguePopUp: null,
+          providerApiToken: providerApiToken!,
+          serverTypeIdentificator: finalServerType.data!.identifier,
+          dnsApiToken: dnsApiToken!,
+          serverDomain: serverDomain!,
+          backblazeCredential: backblazeCredential!,
+          serverDetails: serverDetails,
+          rootUser: box.get(BNames.rootUser),
+          isServerStarted: box.get(BNames.isServerStarted, defaultValue: false),
+          isServerResetedFirstTime:
+              box.get(BNames.isServerResetedFirstTime, defaultValue: false),
+          isServerResetedSecondTime:
+              box.get(BNames.isServerResetedSecondTime, defaultValue: false),
+        );
+      } else {
+        return ServerInstallationFinished(
+          installationDialoguePopUp: null,
+          providerApiToken: providerApiToken!,
+          serverTypeIdentificator: serverTypeIdentificator!,
+          dnsApiToken: dnsApiToken!,
+          serverDomain: serverDomain!,
+          backblazeCredential: backblazeCredential!,
+          serverDetails: serverDetails!,
+          rootUser: box.get(BNames.rootUser),
+          isServerStarted: box.get(BNames.isServerStarted, defaultValue: false),
+          isServerResetedFirstTime:
+              box.get(BNames.isServerResetedFirstTime, defaultValue: false),
+          isServerResetedSecondTime:
+              box.get(BNames.isServerResetedSecondTime, defaultValue: false),
+        );
+      }
     }
 
     if (box.get(BNames.isRecoveringServer, defaultValue: false) &&
         serverDomain != null) {
       return ServerInstallationRecovery(
-        hetznerKey: hetznerToken,
-        cloudFlareKey: cloudflareToken,
+        providerApiToken: providerApiToken,
+        dnsApiToken: dnsApiToken,
         serverDomain: serverDomain,
+        serverTypeIdentificator: serverTypeIdentificator,
         backblazeCredential: backblazeCredential,
         serverDetails: serverDetails,
         rootUser: box.get(BNames.rootUser),
         currentStep: _getCurrentRecoveryStep(
-          hetznerToken,
-          cloudflareToken,
+          providerApiToken,
+          dnsApiToken,
           serverDomain,
           serverDetails,
         ),
@@ -85,9 +136,10 @@ class ServerInstallationRepository {
     }
 
     return ServerInstallationNotFinished(
-      hetznerKey: hetznerToken,
-      cloudFlareKey: cloudflareToken,
+      providerApiToken: providerApiToken,
+      dnsApiToken: dnsApiToken,
       serverDomain: serverDomain,
+      serverTypeIdentificator: serverTypeIdentificator,
       backblazeCredential: backblazeCredential,
       serverDetails: serverDetails,
       rootUser: box.get(BNames.rootUser),
@@ -102,22 +154,22 @@ class ServerInstallationRepository {
   }
 
   RecoveryStep _getCurrentRecoveryStep(
-    final String? hetznerToken,
-    final String? cloudflareToken,
+    final String? serverProviderToken,
+    final String? dnsProviderToken,
     final ServerDomain serverDomain,
     final ServerHostingDetails? serverDetails,
   ) {
     if (serverDetails != null) {
-      if (hetznerToken != null) {
-        if (serverDetails.provider != ServerProvider.unknown) {
-          if (serverDomain.provider != DnsProvider.unknown) {
+      if (serverProviderToken != null) {
+        if (serverDetails.provider != ServerProviderType.unknown) {
+          if (serverDomain.provider != DnsProviderType.unknown) {
             return RecoveryStep.backblazeToken;
           }
-          return RecoveryStep.cloudflareToken;
+          return RecoveryStep.dnsProviderToken;
         }
         return RecoveryStep.serverSelection;
       }
-      return RecoveryStep.hetznerToken;
+      return RecoveryStep.serverProviderToken;
     }
     return RecoveryStep.selecting;
   }
@@ -128,26 +180,36 @@ class ServerInstallationRepository {
   }
 
   Future<ServerHostingDetails> startServer(
-    final ServerHostingDetails hetznerServer,
+    final ServerHostingDetails server,
   ) async {
-    final HetznerApi hetznerApi = HetznerApi();
-    final ServerHostingDetails serverDetails = await hetznerApi.powerOn();
-
-    return serverDetails;
-  }
-
-  Future<String?> getDomainId(final String token, final String domain) async {
-    final CloudflareApi cloudflareApi = CloudflareApi(
-      isWithToken: false,
-      customToken: token,
+    final result = await ProvidersController.currentServerProvider!.powerOn(
+      server.id,
     );
 
-    try {
-      final String domainId = await cloudflareApi.getZoneId(domain);
-      return domainId;
-    } on DomainNotFoundException {
-      return null;
+    if (result.success && result.data != null) {
+      server.copyWith(startTime: result.data);
     }
+
+    return server;
+  }
+
+  Future<bool> validateDnsToken(
+    final String token,
+    final String domain,
+  ) async {
+    final result =
+        await ProvidersController.currentDnsProvider!.tryInitApiByToken(token);
+    if (!result.success) {
+      return false;
+    }
+    await setDnsApiToken(token);
+    final domainResult =
+        await ProvidersController.currentDnsProvider!.domainList();
+    if (!domainResult.success || domainResult.data.isEmpty) {
+      return false;
+    }
+
+    return domainResult.data.contains(domain);
   }
 
   Future<Map<String, bool>> isDnsAddressesMatch(
@@ -155,200 +217,67 @@ class ServerInstallationRepository {
     final String? ip4,
     final Map<String, bool> skippedMatches,
   ) async {
-    final List<String> addresses = <String>[
-      '$domainName',
-      'api.$domainName',
-      'cloud.$domainName',
-      'meet.$domainName',
-      'password.$domainName'
-    ];
-
     final Map<String, bool> matches = <String, bool>{};
-
-    for (final String address in addresses) {
-      if (skippedMatches[address] ?? false) {
-        matches[address] = true;
-        continue;
-      }
-      final List<RRecord>? lookupRecordRes = await DnsUtils.lookupRecord(
-        address,
-        RRecordType.A,
-        provider: DnsApiProvider.CLOUDFLARE,
+    try {
+      await InternetAddress.lookup(domainName!).then(
+        (final records) {
+          for (final record in records) {
+            if (skippedMatches[record.host] ?? false) {
+              matches[record.host] = true;
+              continue;
+            }
+            if (record.address == ip4!) {
+              matches[record.host] = true;
+            }
+          }
+        },
       );
-      getIt.get<ConsoleModel>().addMessage(
-            Message(
-              text:
-                  'DnsLookup: address: $address, $RRecordType, provider: CLOUDFLARE, ip4: $ip4',
-            ),
-          );
-      getIt.get<ConsoleModel>().addMessage(
-            Message(
-              text:
-                  'DnsLookup: ${lookupRecordRes == null ? 'empty' : (lookupRecordRes[0].data != ip4 ? 'wrong ip4' : 'right ip4')}',
-            ),
-          );
-      if (lookupRecordRes == null ||
-          lookupRecordRes.isEmpty ||
-          lookupRecordRes[0].data != ip4) {
-        matches[address] = false;
-      } else {
-        matches[address] = true;
-      }
+    } catch (e) {
+      print(e);
     }
 
     return matches;
   }
 
-  Future<void> createServer(
-    final User rootUser,
-    final String domainName,
-    final String cloudFlareKey,
-    final BackblazeCredential backblazeCredential, {
-    required final void Function() onCancel,
-    required final Future<void> Function(ServerHostingDetails serverDetails)
-        onSuccess,
-  }) async {
-    final HetznerApi hetznerApi = HetznerApi();
-    late ServerVolume dataBase;
-
-    try {
-      dataBase = await hetznerApi.createVolume();
-
-      final ServerHostingDetails? serverDetails = await hetznerApi.createServer(
-        cloudFlareKey: cloudFlareKey,
-        rootUser: rootUser,
-        domainName: domainName,
-        dataBase: dataBase,
-      );
-      if (serverDetails == null) {
-        print('Server is not initialized!');
-        return;
-      }
-      saveServerDetails(serverDetails);
-      onSuccess(serverDetails);
-    } on DioError catch (e) {
-      if (e.response!.data['error']['code'] == 'uniqueness_error') {
-        final NavigationService nav = getIt.get<NavigationService>();
-        nav.showPopUpDialog(
-          BrandAlert(
-            title: 'modals.1'.tr(),
-            contentText: 'modals.2'.tr(),
-            actions: [
-              ActionButton(
-                text: 'basis.delete'.tr(),
-                isRed: true,
-                onPressed: () async {
-                  await hetznerApi.deleteSelfprivacyServerAndAllVolumes(
-                    domainName: domainName,
-                  );
-
-                  final ServerHostingDetails? serverDetails =
-                      await hetznerApi.createServer(
-                    cloudFlareKey: cloudFlareKey,
-                    rootUser: rootUser,
-                    domainName: domainName,
-                    dataBase: dataBase,
-                  );
-                  if (serverDetails == null) {
-                    print('Server is not initialized!');
-                    return;
-                  }
-                  await saveServerDetails(serverDetails);
-                  onSuccess(serverDetails);
-                },
-              ),
-              ActionButton(
-                text: 'basis.cancel'.tr(),
-                onPressed: onCancel,
-              ),
-            ],
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> createDnsRecords(
-    final String ip4,
-    final ServerDomain cloudFlareDomain, {
-    required final void Function() onCancel,
-  }) async {
-    final CloudflareApi cloudflareApi = CloudflareApi();
-
-    await cloudflareApi.removeSimilarRecords(
-      ip4: ip4,
-      cloudFlareDomain: cloudFlareDomain,
-    );
-
-    try {
-      await cloudflareApi.createMultipleDnsRecords(
-        ip4: ip4,
-        cloudFlareDomain: cloudFlareDomain,
-      );
-    } on DioError catch (e) {
-      final HetznerApi hetznerApi = HetznerApi();
-      final NavigationService nav = getIt.get<NavigationService>();
-      nav.showPopUpDialog(
-        BrandAlert(
-          title: e.response!.data['errors'][0]['code'] == 1038
-              ? 'modals.10'.tr()
-              : 'providers.domain.states.error'.tr(),
-          contentText: 'modals.6'.tr(),
-          actions: [
-            ActionButton(
-              text: 'basis.delete'.tr(),
-              isRed: true,
-              onPressed: () async {
-                await hetznerApi.deleteSelfprivacyServerAndAllVolumes(
-                  domainName: cloudFlareDomain.domainName,
-                );
-
-                onCancel();
-              },
-            ),
-            ActionButton(
-              text: 'basis.cancel'.tr(),
-              onPressed: onCancel,
-            ),
-          ],
-        ),
-      );
-    }
-
-    await HetznerApi().createReverseDns(
-      ip4: ip4,
-      domainName: cloudFlareDomain.domainName,
-    );
-  }
-
-  Future<void> createDkimRecord(final ServerDomain cloudFlareDomain) async {
-    final CloudflareApi cloudflareApi = CloudflareApi();
+  Future<void> createDkimRecord(final ServerDomain domain) async {
     final ServerApi api = ServerApi();
 
-    final String? dkimRecordString = await api.getDkim();
+    late DnsRecord record;
+    try {
+      record = extractDkimRecord(await api.getDnsRecords())!;
+    } catch (e) {
+      print(e);
+      rethrow;
+    }
 
-    await cloudflareApi.setDkim(dkimRecordString ?? '', cloudFlareDomain);
+    await ProvidersController.currentDnsProvider!.setDnsRecord(
+      record,
+      domain,
+    );
   }
 
   Future<bool> isHttpServerWorking() async {
     final ServerApi api = ServerApi();
-    final bool isHttpServerWorking = await api.isHttpServerWorking();
-    try {
-      await api.getDkim();
-    } catch (e) {
-      return false;
-    }
-    return isHttpServerWorking;
+    return api.isHttpServerWorking();
   }
 
   Future<ServerHostingDetails> restart() async {
-    final HetznerApi hetznerApi = HetznerApi();
-    return hetznerApi.reset();
+    final server = getIt<ApiConfigModel>().serverDetails!;
+
+    final result = await ServerApi().reboot();
+
+    if (result.success && result.data != null) {
+      server.copyWith(startTime: result.data);
+    } else {
+      getIt<NavigationService>().showSnackBar('jobs.reboot_failed'.tr());
+    }
+
+    return server;
   }
 
   Future<ServerHostingDetails> powerOn() async {
-    final HetznerApi hetznerApi = HetznerApi();
-    return hetznerApi.powerOn();
+    final server = getIt<ApiConfigModel>().serverDetails!;
+    return startServer(server);
   }
 
   Future<ServerRecoveryCapabilities> getRecoveryCapabilities(
@@ -374,49 +303,18 @@ class ServerInstallationRepository {
   }
 
   Future<String> getServerIpFromDomain(final ServerDomain serverDomain) async {
-    final List<RRecord>? lookup = await DnsUtils.lookupRecord(
-      serverDomain.domainName,
-      RRecordType.A,
-      provider: DnsApiProvider.CLOUDFLARE,
+    String? domain;
+    await InternetAddress.lookup(serverDomain.domainName).then(
+      (final records) {
+        for (final record in records) {
+          domain = record.address;
+        }
+      },
     );
-    if (lookup == null || lookup.isEmpty) {
+    if (domain == null || domain!.isEmpty) {
       throw IpNotFoundException('No IP found for domain $serverDomain');
     }
-    return lookup[0].data;
-  }
-
-  Future<String> getDeviceName() async {
-    final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-    if (kIsWeb) {
-      return deviceInfo.webBrowserInfo.then(
-        (final WebBrowserInfo value) =>
-            '${value.browserName} ${value.platform}',
-      );
-    } else {
-      if (Platform.isAndroid) {
-        return deviceInfo.androidInfo.then(
-          (final AndroidDeviceInfo value) =>
-              '${value.model} ${value.version.release}',
-        );
-      } else if (Platform.isIOS) {
-        return deviceInfo.iosInfo.then(
-          (final IosDeviceInfo value) =>
-              '${value.utsname.machine} ${value.systemName} ${value.systemVersion}',
-        );
-      } else if (Platform.isLinux) {
-        return deviceInfo.linuxInfo
-            .then((final LinuxDeviceInfo value) => value.prettyName);
-      } else if (Platform.isMacOS) {
-        return deviceInfo.macOsInfo.then(
-          (final MacOsDeviceInfo value) =>
-              '${value.hostName} ${value.computerName}',
-        );
-      } else if (Platform.isWindows) {
-        return deviceInfo.windowsInfo
-            .then((final WindowsDeviceInfo value) => value.computerName);
-      }
-    }
-    return 'Unidentified';
+    return domain!;
   }
 
   Future<ServerHostingDetails> authorizeByNewDeviceKey(
@@ -429,18 +327,24 @@ class ServerInstallationRepository {
       overrideDomain: serverDomain.domainName,
     );
     final String serverIp = await getServerIpFromDomain(serverDomain);
-    final ApiResponse<String> apiResponse = await serverApi.authorizeDevice(
-      DeviceToken(device: await getDeviceName(), token: newDeviceKey),
+    final GenericResult<String> result = await serverApi.authorizeDevice(
+      DeviceToken(
+        device: await PlatformAdapter.deviceName,
+        token: newDeviceKey,
+      ),
     );
 
-    if (apiResponse.isSuccess) {
+    if (result.success) {
       return ServerHostingDetails(
-        apiToken: apiResponse.data,
+        apiToken: result.data,
         volume: ServerVolume(
           id: 0,
           name: '',
+          sizeByte: 0,
+          serverId: 0,
+          linuxDevice: '',
         ),
-        provider: ServerProvider.unknown,
+        provider: ServerProviderType.unknown,
         id: 0,
         ip4: serverIp,
         startTime: null,
@@ -449,7 +353,7 @@ class ServerInstallationRepository {
     }
 
     throw ServerAuthorizationException(
-      apiResponse.errorMessage ?? apiResponse.data,
+      result.message ?? result.data,
     );
   }
 
@@ -463,18 +367,21 @@ class ServerInstallationRepository {
       overrideDomain: serverDomain.domainName,
     );
     final String serverIp = await getServerIpFromDomain(serverDomain);
-    final ApiResponse<String> apiResponse = await serverApi.useRecoveryToken(
-      DeviceToken(device: await getDeviceName(), token: recoveryKey),
+    final GenericResult<String> result = await serverApi.useRecoveryToken(
+      DeviceToken(device: await PlatformAdapter.deviceName, token: recoveryKey),
     );
 
-    if (apiResponse.isSuccess) {
+    if (result.success) {
       return ServerHostingDetails(
-        apiToken: apiResponse.data,
+        apiToken: result.data,
         volume: ServerVolume(
           id: 0,
           name: '',
+          sizeByte: 0,
+          serverId: 0,
+          linuxDevice: '',
         ),
-        provider: ServerProvider.unknown,
+        provider: ServerProviderType.unknown,
         id: 0,
         ip4: serverIp,
         startTime: null,
@@ -483,7 +390,7 @@ class ServerInstallationRepository {
     }
 
     throw ServerAuthorizationException(
-      apiResponse.errorMessage ?? apiResponse.data,
+      result.message ?? result.data,
     );
   }
 
@@ -493,22 +400,23 @@ class ServerInstallationRepository {
     final ServerRecoveryCapabilities recoveryCapabilities,
   ) async {
     final ServerApi serverApi = ServerApi(
-      isWithToken: false,
+      isWithToken: true,
       overrideDomain: serverDomain.domainName,
       customToken: apiToken,
     );
     final String serverIp = await getServerIpFromDomain(serverDomain);
     if (recoveryCapabilities == ServerRecoveryCapabilities.legacy) {
-      final Map<ServiceTypes, bool> apiResponse =
-          await serverApi.servicesPowerCheck();
-      if (apiResponse.isNotEmpty) {
+      if (await serverApi.isHttpServerWorking()) {
         return ServerHostingDetails(
           apiToken: apiToken,
           volume: ServerVolume(
             id: 0,
             name: '',
+            serverId: 0,
+            sizeByte: 0,
+            linuxDevice: '',
           ),
-          provider: ServerProvider.unknown,
+          provider: ServerProviderType.unknown,
           id: 0,
           ip4: serverIp,
           startTime: null,
@@ -520,20 +428,26 @@ class ServerInstallationRepository {
         );
       }
     }
-    final ApiResponse<String> deviceAuthKey =
+    final GenericResult<String> deviceAuthKey =
         await serverApi.createDeviceToken();
-    final ApiResponse<String> apiResponse = await serverApi.authorizeDevice(
-      DeviceToken(device: await getDeviceName(), token: deviceAuthKey.data),
+    final GenericResult<String> result = await serverApi.authorizeDevice(
+      DeviceToken(
+        device: await PlatformAdapter.deviceName,
+        token: deviceAuthKey.data,
+      ),
     );
 
-    if (apiResponse.isSuccess) {
+    if (result.success) {
       return ServerHostingDetails(
-        apiToken: apiResponse.data,
+        apiToken: result.data,
         volume: ServerVolume(
           id: 0,
           name: '',
+          sizeByte: 0,
+          serverId: 0,
+          linuxDevice: '',
         ),
-        provider: ServerProvider.unknown,
+        provider: ServerProviderType.unknown,
         id: 0,
         ip4: serverIp,
         startTime: null,
@@ -542,7 +456,7 @@ class ServerInstallationRepository {
     }
 
     throw ServerAuthorizationException(
-      apiResponse.errorMessage ?? apiResponse.data,
+      result.message ?? result.data,
     );
   }
 
@@ -550,15 +464,15 @@ class ServerInstallationRepository {
     final ServerApi serverApi = ServerApi();
     const User fallbackUser = User(
       isFoundOnServer: false,
+      type: UserType.primary,
       note: "Couldn't find main user on server, API is outdated",
       login: 'UNKNOWN',
       sshKeys: [],
     );
 
     final String? serverApiVersion = await serverApi.getApiVersion();
-    final ApiResponse<List<String>> users =
-        await serverApi.getUsersList(withMainUser: true);
-    if (serverApiVersion == null || !users.isSuccess) {
+    final users = await serverApi.getAllUsers();
+    if (serverApiVersion == null || users.isEmpty) {
       return fallbackUser;
     }
     try {
@@ -566,31 +480,16 @@ class ServerInstallationRepository {
       if (!VersionConstraint.parse('>=1.2.5').allows(parsedVersion)) {
         return fallbackUser;
       }
-      return User(
-        isFoundOnServer: true,
-        login: users.data[0],
+      return users.firstWhere(
+        (final User user) => user.type == UserType.primary,
       );
     } on FormatException {
       return fallbackUser;
     }
   }
 
-  Future<List<ServerBasicInfo>> getServersOnHetznerAccount() async {
-    final HetznerApi hetznerApi = HetznerApi();
-    final List<HetznerServerInfo> servers = await hetznerApi.getServers();
-    return servers
-        .map(
-          (final HetznerServerInfo server) => ServerBasicInfo(
-            id: server.id,
-            name: server.name,
-            ip: server.publicNet.ipv4.ip,
-            reverseDns: server.publicNet.ipv4.reverseDns,
-            created: server.created,
-            volumeId: server.volumes.isNotEmpty ? server.volumes[0] : 0,
-          ),
-        )
-        .toList();
-  }
+  Future<List<ServerBasicInfo>> getServersOnProviderAccount() async =>
+      (await ProvidersController.currentServerProvider!.getServers()).data;
 
   Future<void> saveServerDetails(
     final ServerHostingDetails serverDetails,
@@ -598,24 +497,55 @@ class ServerInstallationRepository {
     await getIt<ApiConfigModel>().storeServerDetails(serverDetails);
   }
 
-  Future<void> saveHetznerKey(final String key) async {
-    print('saved');
-    await getIt<ApiConfigModel>().storeHetznerKey(key);
+  Future<void> deleteServerDetails() async {
+    await box.delete(BNames.serverDetails);
+    getIt<ApiConfigModel>().init();
   }
 
-  Future<void> deleteHetznerKey() async {
+  Future<void> saveServerProviderType(final ServerProviderType type) async {
+    await getIt<ApiConfigModel>().storeServerProviderType(type);
+  }
+
+  Future<void> saveDnsProviderType(final DnsProviderType type) async {
+    await getIt<ApiConfigModel>().storeDnsProviderType(type);
+  }
+
+  Future<void> saveServerProviderKey(final String key) async {
+    await getIt<ApiConfigModel>().storeServerProviderKey(key);
+  }
+
+  Future<void> saveServerType(final ServerType serverType) async {
+    await getIt<ApiConfigModel>().storeServerTypeIdentifier(
+      serverType.identifier,
+    );
+    await getIt<ApiConfigModel>().storeServerLocation(
+      serverType.location.identifier,
+    );
+  }
+
+  Future<void> deleteServerProviderKey() async {
     await box.delete(BNames.hetznerKey);
     getIt<ApiConfigModel>().init();
   }
 
   Future<void> saveBackblazeKey(
-    final BackblazeCredential backblazeCredential,
+    final BackupsCredential backblazeCredential,
   ) async {
     await getIt<ApiConfigModel>().storeBackblazeCredential(backblazeCredential);
   }
 
-  Future<void> saveCloudFlareKey(final String key) async {
-    await getIt<ApiConfigModel>().storeCloudFlareKey(key);
+  Future<void> deleteBackblazeKey() async {
+    await box.delete(BNames.backblazeCredential);
+    getIt<ApiConfigModel>().init();
+  }
+
+  Future<void> setDnsApiToken(final String key) async {
+    await getIt<ApiConfigModel>().storeDnsProviderKey(key);
+  }
+
+  Future<void> deleteDnsProviderKey() async {
+    await box.delete(BNames.cloudFlareKey);
+    getIt<ApiConfigModel>().init();
   }
 
   Future<void> saveDomain(final ServerDomain serverDomain) async {
@@ -651,13 +581,17 @@ class ServerInstallationRepository {
     await box.put(BNames.hasFinalChecked, value);
   }
 
-  Future<void> deleteServer(final ServerDomain serverDomain) async {
-    final HetznerApi hetznerApi = HetznerApi();
-    final CloudflareApi cloudFlare = CloudflareApi();
-
-    await hetznerApi.deleteSelfprivacyServerAndAllVolumes(
-      domainName: serverDomain.domainName,
+  Future<bool> deleteServer(final ServerDomain serverDomain) async {
+    final deletionResult =
+        await ProvidersController.currentServerProvider!.deleteServer(
+      serverDomain.domainName,
     );
+
+    if (!deletionResult.success) {
+      getIt<NavigationService>()
+          .showSnackBar('modals.server_validators_error'.tr());
+      return false;
+    }
 
     await box.put(BNames.hasFinalChecked, false);
     await box.put(BNames.isServerStarted, false);
@@ -666,7 +600,14 @@ class ServerInstallationRepository {
     await box.put(BNames.isLoading, false);
     await box.put(BNames.serverDetails, null);
 
-    await cloudFlare.removeSimilarRecords(cloudFlareDomain: serverDomain);
+    final GenericResult<void> removalResult = await ProvidersController
+        .currentDnsProvider!
+        .removeDomainRecords(domain: serverDomain);
+
+    if (!removalResult.success) {
+      getIt<NavigationService>().showSnackBar('modals.dns_removal_error'.tr());
+    }
+    return true;
   }
 
   Future<void> deleteServerRelatedRecords() async {

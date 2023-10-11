@@ -2,8 +2,9 @@ part of '../server_installation/server_installation_cubit.dart';
 
 abstract class ServerInstallationState extends Equatable {
   const ServerInstallationState({
-    required this.hetznerKey,
-    required this.cloudFlareKey,
+    required this.providerApiToken,
+    required this.serverTypeIdentificator,
+    required this.dnsApiToken,
     required this.backblazeCredential,
     required this.serverDomain,
     required this.rootUser,
@@ -11,35 +12,41 @@ abstract class ServerInstallationState extends Equatable {
     required this.isServerStarted,
     required this.isServerResetedFirstTime,
     required this.isServerResetedSecondTime,
+    required this.installationDialoguePopUp,
   });
 
   @override
   List<Object?> get props => [
-        hetznerKey,
-        cloudFlareKey,
+        providerApiToken,
+        serverTypeIdentificator,
+        dnsApiToken,
         backblazeCredential,
         serverDomain,
         rootUser,
         serverDetails,
         isServerStarted,
         isServerResetedFirstTime,
+        installationDialoguePopUp
       ];
 
-  final String? hetznerKey;
-  final String? cloudFlareKey;
-  final BackblazeCredential? backblazeCredential;
+  final String? providerApiToken;
+  final String? dnsApiToken;
+  final String? serverTypeIdentificator;
+  final BackupsCredential? backblazeCredential;
   final ServerDomain? serverDomain;
   final User? rootUser;
   final ServerHostingDetails? serverDetails;
   final bool isServerStarted;
   final bool isServerResetedFirstTime;
   final bool isServerResetedSecondTime;
+  final CallbackDialogueBranching? installationDialoguePopUp;
 
-  bool get isHetznerFilled => hetznerKey != null;
-  bool get isCloudFlareFilled => cloudFlareKey != null;
-  bool get isBackblazeFilled => backblazeCredential != null;
-  bool get isDomainFilled => serverDomain != null;
-  bool get isUserFilled => rootUser != null;
+  bool get isServerProviderApiKeyFilled => providerApiToken != null;
+  bool get isServerTypeFilled => serverTypeIdentificator != null;
+  bool get isDnsProviderFilled => dnsApiToken != null;
+  bool get isBackupsProviderFilled => backblazeCredential != null;
+  bool get isDomainSelected => serverDomain != null;
+  bool get isPrimaryUserFilled => rootUser != null;
   bool get isServerCreated => serverDetails != null;
 
   bool get isFullyInitilized => _fulfilementList.every((final el) => el!);
@@ -58,11 +65,12 @@ abstract class ServerInstallationState extends Equatable {
 
   List<bool?> get _fulfilementList {
     final List<bool> res = [
-      isHetznerFilled,
-      isCloudFlareFilled,
-      isBackblazeFilled,
-      isDomainFilled,
-      isUserFilled,
+      isServerProviderApiKeyFilled,
+      isServerTypeFilled,
+      isDnsProviderFilled,
+      isBackupsProviderFilled,
+      isDomainSelected,
+      isPrimaryUserFilled,
       isServerCreated,
       isServerStarted,
       isServerResetedFirstTime,
@@ -76,12 +84,13 @@ abstract class ServerInstallationState extends Equatable {
 class TimerState extends ServerInstallationNotFinished {
   TimerState({
     required this.dataState,
-    required final super.isLoading,
+    required super.isLoading,
     this.timerStart,
     this.duration,
   }) : super(
-          hetznerKey: dataState.hetznerKey,
-          cloudFlareKey: dataState.cloudFlareKey,
+          providerApiToken: dataState.providerApiToken,
+          serverTypeIdentificator: dataState.serverTypeIdentificator,
+          dnsApiToken: dataState.dnsApiToken,
           backblazeCredential: dataState.backblazeCredential,
           serverDomain: dataState.serverDomain,
           rootUser: dataState.rootUser,
@@ -90,6 +99,7 @@ class TimerState extends ServerInstallationNotFinished {
           isServerResetedFirstTime: dataState.isServerResetedFirstTime,
           isServerResetedSecondTime: dataState.isServerResetedSecondTime,
           dnsMatches: dataState.dnsMatches,
+          installationDialoguePopUp: dataState.installationDialoguePopUp,
         );
 
   final ServerInstallationNotFinished dataState;
@@ -106,8 +116,9 @@ class TimerState extends ServerInstallationNotFinished {
 
 enum ServerSetupProgress {
   nothingYet,
-  hetznerFilled,
-  cloudFlareFilled,
+  serverProviderFilled,
+  servertTypeFilled,
+  dnsProviderFilled,
   backblazeFilled,
   domainFilled,
   userFilled,
@@ -119,25 +130,28 @@ enum ServerSetupProgress {
 
 class ServerInstallationNotFinished extends ServerInstallationState {
   const ServerInstallationNotFinished({
-    required final super.isServerStarted,
-    required final super.isServerResetedFirstTime,
-    required final super.isServerResetedSecondTime,
-    required final this.isLoading,
+    required super.isServerStarted,
+    required super.isServerResetedFirstTime,
+    required super.isServerResetedSecondTime,
+    required this.isLoading,
     required this.dnsMatches,
-    final super.hetznerKey,
-    final super.cloudFlareKey,
-    final super.backblazeCredential,
-    final super.serverDomain,
-    final super.rootUser,
-    final super.serverDetails,
+    super.providerApiToken,
+    super.serverTypeIdentificator,
+    super.dnsApiToken,
+    super.backblazeCredential,
+    super.serverDomain,
+    super.rootUser,
+    super.serverDetails,
+    super.installationDialoguePopUp,
   });
   final bool isLoading;
   final Map<String, bool>? dnsMatches;
 
   @override
   List<Object?> get props => [
-        hetznerKey,
-        cloudFlareKey,
+        providerApiToken,
+        serverTypeIdentificator,
+        dnsApiToken,
         backblazeCredential,
         serverDomain,
         rootUser,
@@ -146,12 +160,14 @@ class ServerInstallationNotFinished extends ServerInstallationState {
         isServerResetedFirstTime,
         isLoading,
         dnsMatches,
+        installationDialoguePopUp,
       ];
 
   ServerInstallationNotFinished copyWith({
-    final String? hetznerKey,
-    final String? cloudFlareKey,
-    final BackblazeCredential? backblazeCredential,
+    final String? providerApiToken,
+    final String? serverTypeIdentificator,
+    final String? dnsApiToken,
+    final BackupsCredential? backblazeCredential,
     final ServerDomain? serverDomain,
     final User? rootUser,
     final ServerHostingDetails? serverDetails,
@@ -160,10 +176,13 @@ class ServerInstallationNotFinished extends ServerInstallationState {
     final bool? isServerResetedSecondTime,
     final bool? isLoading,
     final Map<String, bool>? dnsMatches,
+    final CallbackDialogueBranching? installationDialoguePopUp,
   }) =>
       ServerInstallationNotFinished(
-        hetznerKey: hetznerKey ?? this.hetznerKey,
-        cloudFlareKey: cloudFlareKey ?? this.cloudFlareKey,
+        providerApiToken: providerApiToken ?? this.providerApiToken,
+        serverTypeIdentificator:
+            serverTypeIdentificator ?? this.serverTypeIdentificator,
+        dnsApiToken: dnsApiToken ?? this.dnsApiToken,
         backblazeCredential: backblazeCredential ?? this.backblazeCredential,
         serverDomain: serverDomain ?? this.serverDomain,
         rootUser: rootUser ?? this.rootUser,
@@ -175,11 +194,14 @@ class ServerInstallationNotFinished extends ServerInstallationState {
             isServerResetedSecondTime ?? this.isServerResetedSecondTime,
         isLoading: isLoading ?? this.isLoading,
         dnsMatches: dnsMatches ?? this.dnsMatches,
+        installationDialoguePopUp:
+            installationDialoguePopUp ?? this.installationDialoguePopUp,
       );
 
   ServerInstallationFinished finish() => ServerInstallationFinished(
-        hetznerKey: hetznerKey!,
-        cloudFlareKey: cloudFlareKey!,
+        providerApiToken: providerApiToken!,
+        serverTypeIdentificator: serverTypeIdentificator!,
+        dnsApiToken: dnsApiToken!,
         backblazeCredential: backblazeCredential!,
         serverDomain: serverDomain!,
         rootUser: rootUser!,
@@ -187,14 +209,16 @@ class ServerInstallationNotFinished extends ServerInstallationState {
         isServerStarted: isServerStarted,
         isServerResetedFirstTime: isServerResetedFirstTime,
         isServerResetedSecondTime: isServerResetedSecondTime,
+        installationDialoguePopUp: installationDialoguePopUp,
       );
 }
 
 class ServerInstallationEmpty extends ServerInstallationNotFinished {
   const ServerInstallationEmpty()
       : super(
-          hetznerKey: null,
-          cloudFlareKey: null,
+          providerApiToken: null,
+          serverTypeIdentificator: null,
+          dnsApiToken: null,
           backblazeCredential: null,
           serverDomain: null,
           rootUser: null,
@@ -204,32 +228,37 @@ class ServerInstallationEmpty extends ServerInstallationNotFinished {
           isServerResetedSecondTime: false,
           isLoading: false,
           dnsMatches: null,
+          installationDialoguePopUp: null,
         );
 }
 
 class ServerInstallationFinished extends ServerInstallationState {
   const ServerInstallationFinished({
-    required final String super.hetznerKey,
-    required final String super.cloudFlareKey,
-    required final BackblazeCredential super.backblazeCredential,
-    required final ServerDomain super.serverDomain,
-    required final User super.rootUser,
-    required final ServerHostingDetails super.serverDetails,
-    required final super.isServerStarted,
-    required final super.isServerResetedFirstTime,
-    required final super.isServerResetedSecondTime,
+    required String super.providerApiToken,
+    required String super.serverTypeIdentificator,
+    required String super.dnsApiToken,
+    required BackupsCredential super.backblazeCredential,
+    required ServerDomain super.serverDomain,
+    required User super.rootUser,
+    required ServerHostingDetails super.serverDetails,
+    required super.isServerStarted,
+    required super.isServerResetedFirstTime,
+    required super.isServerResetedSecondTime,
+    required super.installationDialoguePopUp,
   });
 
   @override
   List<Object?> get props => [
-        hetznerKey,
-        cloudFlareKey,
+        providerApiToken,
+        serverTypeIdentificator,
+        dnsApiToken,
         backblazeCredential,
         serverDomain,
         rootUser,
         serverDetails,
         isServerStarted,
         isServerResetedFirstTime,
+        installationDialoguePopUp,
       ];
 }
 
@@ -238,9 +267,9 @@ enum RecoveryStep {
   recoveryKey,
   newDeviceKey,
   oldToken,
-  hetznerToken,
+  serverProviderToken,
   serverSelection,
-  cloudflareToken,
+  dnsProviderToken,
   backblazeToken,
 }
 
@@ -260,37 +289,42 @@ class ServerInstallationRecovery extends ServerInstallationState {
   const ServerInstallationRecovery({
     required this.currentStep,
     required this.recoveryCapabilities,
-    final super.hetznerKey,
-    final super.cloudFlareKey,
-    final super.backblazeCredential,
-    final super.serverDomain,
-    final super.rootUser,
-    final super.serverDetails,
+    super.providerApiToken,
+    super.serverTypeIdentificator,
+    super.dnsApiToken,
+    super.backblazeCredential,
+    super.serverDomain,
+    super.rootUser,
+    super.serverDetails,
   }) : super(
           isServerStarted: true,
           isServerResetedFirstTime: true,
           isServerResetedSecondTime: true,
+          installationDialoguePopUp: null,
         );
   final RecoveryStep currentStep;
   final ServerRecoveryCapabilities recoveryCapabilities;
 
   @override
   List<Object?> get props => [
-        hetznerKey,
-        cloudFlareKey,
+        providerApiToken,
+        serverTypeIdentificator,
+        dnsApiToken,
         backblazeCredential,
         serverDomain,
         rootUser,
         serverDetails,
         isServerStarted,
         isServerResetedFirstTime,
-        currentStep
+        currentStep,
+        installationDialoguePopUp
       ];
 
   ServerInstallationRecovery copyWith({
-    final String? hetznerKey,
-    final String? cloudFlareKey,
-    final BackblazeCredential? backblazeCredential,
+    final String? providerApiToken,
+    final String? serverTypeIdentificator,
+    final String? dnsApiToken,
+    final BackupsCredential? backblazeCredential,
     final ServerDomain? serverDomain,
     final User? rootUser,
     final ServerHostingDetails? serverDetails,
@@ -298,8 +332,10 @@ class ServerInstallationRecovery extends ServerInstallationState {
     final ServerRecoveryCapabilities? recoveryCapabilities,
   }) =>
       ServerInstallationRecovery(
-        hetznerKey: hetznerKey ?? this.hetznerKey,
-        cloudFlareKey: cloudFlareKey ?? this.cloudFlareKey,
+        providerApiToken: providerApiToken ?? this.providerApiToken,
+        serverTypeIdentificator:
+            serverTypeIdentificator ?? this.serverTypeIdentificator,
+        dnsApiToken: dnsApiToken ?? this.dnsApiToken,
         backblazeCredential: backblazeCredential ?? this.backblazeCredential,
         serverDomain: serverDomain ?? this.serverDomain,
         rootUser: rootUser ?? this.rootUser,
@@ -309,8 +345,9 @@ class ServerInstallationRecovery extends ServerInstallationState {
       );
 
   ServerInstallationFinished finish() => ServerInstallationFinished(
-        hetznerKey: hetznerKey!,
-        cloudFlareKey: cloudFlareKey!,
+        providerApiToken: providerApiToken!,
+        serverTypeIdentificator: serverTypeIdentificator!,
+        dnsApiToken: dnsApiToken!,
         backblazeCredential: backblazeCredential!,
         serverDomain: serverDomain!,
         rootUser: rootUser!,
@@ -318,5 +355,6 @@ class ServerInstallationRecovery extends ServerInstallationState {
         isServerStarted: true,
         isServerResetedFirstTime: true,
         isServerResetedSecondTime: true,
+        installationDialoguePopUp: null,
       );
 }

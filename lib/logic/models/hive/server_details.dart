@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/schema.graphql.dart';
 
 part 'server_details.g.dart';
 
@@ -32,8 +33,8 @@ class ServerHostingDetails {
   @HiveField(5)
   final String apiToken;
 
-  @HiveField(6, defaultValue: ServerProvider.hetzner)
-  final ServerProvider provider;
+  @HiveField(6, defaultValue: ServerProviderType.hetzner)
+  final ServerProviderType provider;
 
   ServerHostingDetails copyWith({final DateTime? startTime}) =>
       ServerHostingDetails(
@@ -55,18 +56,49 @@ class ServerVolume {
   ServerVolume({
     required this.id,
     required this.name,
+    required this.sizeByte,
+    required this.serverId,
+    required this.linuxDevice,
+    this.uuid,
   });
 
   @HiveField(1)
   int id;
   @HiveField(2)
   String name;
+  @HiveField(3, defaultValue: 10737418240) // 10 Gb
+  int sizeByte;
+  @HiveField(4, defaultValue: null)
+  int? serverId;
+  @HiveField(5, defaultValue: null)
+  String? linuxDevice;
+  @HiveField(6, defaultValue: null)
+  String? uuid;
 }
 
 @HiveType(typeId: 101)
-enum ServerProvider {
+enum ServerProviderType {
   @HiveField(0)
   unknown,
   @HiveField(1)
   hetzner,
+  @HiveField(2)
+  digitalOcean;
+
+  factory ServerProviderType.fromGraphQL(final Enum$ServerProvider provider) {
+    switch (provider) {
+      case Enum$ServerProvider.HETZNER:
+        return hetzner;
+      case Enum$ServerProvider.DIGITALOCEAN:
+        return digitalOcean;
+      default:
+        return unknown;
+    }
+  }
+
+  String get displayName => switch (this) {
+        digitalOcean => 'Digital Ocean',
+        hetzner => 'Hetzner Cloud',
+        unknown => 'Unknown',
+      };
 }

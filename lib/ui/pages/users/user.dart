@@ -3,19 +3,15 @@ part of 'users.dart';
 class _User extends StatelessWidget {
   const _User({
     required this.user,
-    required this.isRootUser,
+    required this.isPrimaryUser,
   });
 
   final User user;
-  final bool isRootUser;
+  final bool isPrimaryUser;
   @override
   Widget build(final BuildContext context) => InkWell(
         onTap: () {
-          showBrandBottomSheet<void>(
-            context: context,
-            builder: (final BuildContext context) =>
-                _UserDetails(user: user, isRootUser: isRootUser),
-          );
+          context.pushRoute(UserDetailsRoute(login: user.login));
         },
         child: Container(
           padding: paddingH15V0,
@@ -32,17 +28,17 @@ class _User extends StatelessWidget {
               ),
               const SizedBox(width: 20),
               Flexible(
-                child: isRootUser
-                    ? BrandText.h4Underlined(user.login)
-                    // cross out text if user not found on server
-                    : BrandText.h4(
-                        user.login,
-                        style: user.isFoundOnServer
-                            ? null
-                            : const TextStyle(
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                child: Text(
+                  user.login,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onBackground,
+                        decoration: isPrimaryUser
+                            ? TextDecoration.underline
+                            : user.isFoundOnServer
+                                ? TextDecoration.none
+                                : TextDecoration.lineThrough,
                       ),
+                ),
               ),
             ],
           ),

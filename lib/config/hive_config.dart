@@ -4,23 +4,27 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:selfprivacy/logic/models/hive/backblaze_bucket.dart';
-import 'package:selfprivacy/logic/models/hive/backblaze_credential.dart';
+import 'package:selfprivacy/logic/models/hive/backups_credential.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
 import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
+import 'package:selfprivacy/utils/platform_adapter.dart';
 
 class HiveConfig {
   static Future<void> init() async {
-    await Hive.initFlutter();
+    final String? storagePath = PlatformAdapter.storagePath;
+    print('HiveConfig: Custom storage path: $storagePath');
+    await Hive.initFlutter(storagePath);
     Hive.registerAdapter(UserAdapter());
     Hive.registerAdapter(ServerHostingDetailsAdapter());
     Hive.registerAdapter(ServerDomainAdapter());
-    Hive.registerAdapter(BackblazeCredentialAdapter());
+    Hive.registerAdapter(BackupsCredentialAdapter());
     Hive.registerAdapter(BackblazeBucketAdapter());
     Hive.registerAdapter(ServerVolumeAdapter());
-
-    Hive.registerAdapter(DnsProviderAdapter());
-    Hive.registerAdapter(ServerProviderAdapter());
+    Hive.registerAdapter(UserTypeAdapter());
+    Hive.registerAdapter(DnsProviderTypeAdapter());
+    Hive.registerAdapter(ServerProviderTypeAdapter());
+    Hive.registerAdapter(BackupsProviderTypeAdapter());
 
     await Hive.openBox(BNames.appSettingsBox);
 
@@ -34,8 +38,8 @@ class HiveConfig {
     final Box<User> deprecatedUsers = Hive.box<User>(BNames.usersDeprecated);
     if (deprecatedUsers.isNotEmpty) {
       final Box<User> users = Hive.box<User>(BNames.usersBox);
-      users.addAll(deprecatedUsers.values.toList());
-      deprecatedUsers.clear();
+      await users.addAll(deprecatedUsers.values.toList());
+      await deprecatedUsers.clear();
     }
 
     await Hive.openBox(BNames.serverInstallationBox, encryptionCipher: cipher);
@@ -63,6 +67,9 @@ class BNames {
   static String isDarkModeOn = 'isDarkModeOn';
 
   /// A boolean field of [appSettingsBox] box.
+  static String isAutoDarkModeOn = 'isAutoDarkModeOn';
+
+  /// A boolean field of [appSettingsBox] box.
   static String isOnboardingShowing = 'isOnboardingShowing';
 
   /// Encryption key to decrypt [serverInstallationBox] and [usersBox] box.
@@ -87,7 +94,19 @@ class BNames {
   static String hetznerKey = 'hetznerKey';
 
   /// A String field of [serverInstallationBox] box.
+  static String serverProvider = 'serverProvider';
+
+  /// A String field of [serverInstallationBox] box.
+  static String dnsProvider = 'dnsProvider';
+
+  /// A String field of [serverLocation] box.
+  static String serverLocation = 'serverLocation';
+
+  /// A String field of [serverInstallationBox] box.
   static String cloudFlareKey = 'cloudFlareKey';
+
+  /// A String field of [serverTypeIdentifier] box.
+  static String serverTypeIdentifier = 'serverTypeIdentifier';
 
   /// A [User] field of [serverInstallationBox] box.
   static String rootUser = 'rootUser';
@@ -95,7 +114,7 @@ class BNames {
   /// A [ServerHostingDetails] field of [serverInstallationBox] box.
   static String serverDetails = 'hetznerServer';
 
-  /// A [BackblazeCredential] field of [serverInstallationBox] box.
+  /// A [BackupsCredential] field of [serverInstallationBox] box.
   static String backblazeCredential = 'backblazeKey';
 
   /// A [BackblazeBucket] field of [serverInstallationBox] box.

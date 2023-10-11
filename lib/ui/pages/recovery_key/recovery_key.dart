@@ -1,4 +1,4 @@
-import 'package:cubit_form/cubit_form.dart';
+import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,21 +6,27 @@ import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/common_enum/common_enum.dart';
 import 'package:selfprivacy/logic/cubit/recovery_key/recovery_key_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
-import 'package:selfprivacy/ui/components/brand_button/brand_button.dart';
-import 'package:selfprivacy/ui/components/brand_button/filled_button.dart';
-import 'package:selfprivacy/ui/components/brand_cards/brand_cards.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/components/cards/filled_card.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 import 'package:selfprivacy/ui/pages/recovery_key/recovery_key_receiving.dart';
 import 'package:selfprivacy/utils/route_transitions/basic.dart';
 
-class RecoveryKey extends StatefulWidget {
-  const RecoveryKey({final super.key});
+@RoutePage()
+class RecoveryKeyPage extends StatefulWidget {
+  const RecoveryKeyPage({super.key});
 
   @override
-  State<RecoveryKey> createState() => _RecoveryKeyState();
+  State<RecoveryKeyPage> createState() => _RecoveryKeyPageState();
 }
 
-class _RecoveryKeyState extends State<RecoveryKey> {
+class _RecoveryKeyPageState extends State<RecoveryKeyPage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<RecoveryKeyCubit>().load();
+  }
+
   @override
   Widget build(final BuildContext context) {
     final RecoveryKeyState keyStatus = context.watch<RecoveryKeyCubit>().state;
@@ -50,18 +56,23 @@ class _RecoveryKeyState extends State<RecoveryKey> {
         break;
     }
 
-    return BrandHeroScreen(
-      heroTitle: 'recovery_key.key_main_header'.tr(),
-      heroSubtitle: subtitle,
-      hasBackButton: true,
-      hasFlashButton: false,
-      children: widgets,
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<RecoveryKeyCubit>().load();
+      },
+      child: BrandHeroScreen(
+        heroTitle: 'recovery_key.key_main_header'.tr(),
+        heroSubtitle: subtitle,
+        hasBackButton: true,
+        hasFlashButton: false,
+        children: widgets,
+      ),
     );
   }
 }
 
 class RecoveryKeyContent extends StatefulWidget {
-  const RecoveryKeyContent({final super.key});
+  const RecoveryKeyContent({super.key});
 
   @override
   State<RecoveryKeyContent> createState() => _RecoveryKeyContentState();
@@ -93,8 +104,8 @@ class _RecoveryKeyContentState extends State<RecoveryKeyContent> {
             },
           ),
         if (!_isConfigurationVisible && !keyStatus.isValid && keyStatus.exists)
-          FilledButton(
-            title: 'recovery_key.key_replace_button'.tr(),
+          BrandButton.filled(
+            child: Text('recovery_key.key_replace_button'.tr()),
             onPressed: () {
               setState(() {
                 _isConfigurationVisible = true;
@@ -107,12 +118,12 @@ class _RecoveryKeyContentState extends State<RecoveryKeyContent> {
 }
 
 class RecoveryKeyStatusCard extends StatelessWidget {
-  const RecoveryKeyStatusCard({required this.isValid, final super.key});
+  const RecoveryKeyStatusCard({required this.isValid, super.key});
 
   final bool isValid;
 
   @override
-  Widget build(final BuildContext context) => BrandCards.filled(
+  Widget build(final BuildContext context) => FilledCard(
         child: ListTile(
           title: isValid
               ? Text(
@@ -144,7 +155,7 @@ class RecoveryKeyStatusCard extends StatelessWidget {
 }
 
 class RecoveryKeyInformation extends StatelessWidget {
-  const RecoveryKeyInformation({required this.state, final super.key});
+  const RecoveryKeyInformation({required this.state, super.key});
 
   final RecoveryKeyState state;
 
@@ -201,7 +212,7 @@ class RecoveryKeyInformation extends StatelessWidget {
 }
 
 class RecoveryKeyConfiguration extends StatefulWidget {
-  const RecoveryKeyConfiguration({final super.key});
+  const RecoveryKeyConfiguration({super.key});
 
   @override
   State<StatefulWidget> createState() => _RecoveryKeyConfigurationState();
@@ -240,7 +251,7 @@ class _RecoveryKeyConfigurationState extends State<RecoveryKeyConfiguration> {
       setState(() {
         _isLoading = false;
       });
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         materialRoute(
           RecoveryKeyReceiving(recoveryKey: token), // TO DO
         ),
@@ -294,7 +305,6 @@ class _RecoveryKeyConfigurationState extends State<RecoveryKeyConfiguration> {
     }
 
     _amountController.addListener(_updateErrorStatuses);
-
     _expirationController.addListener(_updateErrorStatuses);
 
     return Column(
@@ -321,6 +331,7 @@ class _RecoveryKeyConfigurationState extends State<RecoveryKeyConfiguration> {
             children: [
               const SizedBox(height: 8),
               TextField(
+                textInputAction: TextInputAction.next,
                 enabled: _isAmountToggled,
                 controller: _amountController,
                 decoration: InputDecoration(
@@ -360,6 +371,7 @@ class _RecoveryKeyConfigurationState extends State<RecoveryKeyConfiguration> {
             children: [
               const SizedBox(height: 8),
               TextField(
+                textInputAction: TextInputAction.next,
                 enabled: _isExpirationToggled,
                 controller: _expirationController,
                 onTap: () {
@@ -381,12 +393,11 @@ class _RecoveryKeyConfigurationState extends State<RecoveryKeyConfiguration> {
           secondChild: Container(),
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          title: 'recovery_key.key_receive_button'.tr(),
-          disabled: _isAmountError || _isExpirationError || _isLoading,
-          onPressed: !_isAmountError && !_isExpirationError
+        BrandButton.filled(
+          onPressed: !_isAmountError && !_isExpirationError && !_isLoading
               ? _generateRecoveryToken
               : null,
+          child: Text('recovery_key.key_receive_button'.tr()),
         ),
       ],
     );

@@ -1,24 +1,26 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:cubit_form/cubit_form.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/forms/factories/field_cubit_factory.dart';
 import 'package:selfprivacy/logic/cubit/forms/setup/recovering/recovery_domain_form_cubit.dart';
-import 'package:selfprivacy/ui/components/brand_button/filled_button.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 import 'package:selfprivacy/ui/pages/root_route.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recover_by_old_token.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recover_by_recovery_key.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recover_by_new_device_key.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recovery_confirm_backblaze.dart';
-import 'package:selfprivacy/ui/pages/setup/recovering/recovery_confirm_cloudflare.dart';
+import 'package:selfprivacy/ui/pages/setup/recovering/recovery_confirm_dns.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recovery_confirm_server.dart';
-import 'package:selfprivacy/ui/pages/setup/recovering/recovery_hentzner_connected.dart';
+import 'package:selfprivacy/ui/pages/setup/recovering/recovery_server_provider_connected.dart';
 import 'package:selfprivacy/ui/pages/setup/recovering/recovery_method_select.dart';
 import 'package:selfprivacy/utils/route_transitions/basic.dart';
 
+@RoutePage()
 class RecoveryRouting extends StatelessWidget {
-  const RecoveryRouting({final super.key});
+  const RecoveryRouting({super.key});
 
   @override
   Widget build(final BuildContext context) {
@@ -47,14 +49,14 @@ class RecoveryRouting extends StatelessWidget {
         case RecoveryStep.oldToken:
           currentPage = const RecoverByOldToken();
           break;
-        case RecoveryStep.hetznerToken:
-          currentPage = const RecoveryHetznerConnected();
+        case RecoveryStep.serverProviderToken:
+          currentPage = const RecoveryServerProviderConnected();
           break;
         case RecoveryStep.serverSelection:
           currentPage = const RecoveryConfirmServer();
           break;
-        case RecoveryStep.cloudflareToken:
-          currentPage = const RecoveryConfirmCloudflare();
+        case RecoveryStep.dnsProviderToken:
+          currentPage = const RecoveryConfirmDns();
           break;
         case RecoveryStep.backblazeToken:
           currentPage = const RecoveryConfirmBackblaze();
@@ -77,7 +79,7 @@ class RecoveryRouting extends StatelessWidget {
 }
 
 class SelectDomainToRecover extends StatelessWidget {
-  const SelectDomainToRecover({final super.key});
+  const SelectDomainToRecover({super.key});
 
   @override
   Widget build(final BuildContext context) {
@@ -110,6 +112,7 @@ class SelectDomainToRecover extends StatelessWidget {
               heroSubtitle: 'recovering.domain_recovery_description'.tr(),
               hasBackButton: true,
               hasFlashButton: false,
+              ignoreBreakpoints: true,
               onBackButtonPressed: () {
                 Navigator.of(context).pushAndRemoveUntil(
                   materialRoute(const RootPage()),
@@ -118,6 +121,7 @@ class SelectDomainToRecover extends StatelessWidget {
               },
               children: [
                 CubitFormTextField(
+                  autofocus: true,
                   formFieldCubit:
                       context.read<RecoveryDomainFormCubit>().serverDomainField,
                   decoration: InputDecoration(
@@ -126,12 +130,12 @@ class SelectDomainToRecover extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                FilledButton(
-                  title: 'more.continue'.tr(),
+                BrandButton.filled(
                   onPressed: formCubitState.isSubmitting
                       ? null
                       : () =>
                           context.read<RecoveryDomainFormCubit>().trySubmit(),
+                  child: Text('basis.continue'.tr()),
                 )
               ],
             ),
