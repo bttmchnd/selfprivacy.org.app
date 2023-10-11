@@ -2,13 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/app_config_dependent/authentication_dependend_cubit.dart';
 import 'package:selfprivacy/logic/models/server_basic_info.dart';
-import 'package:selfprivacy/ui/components/brand_button/filled_button.dart';
-import 'package:selfprivacy/ui/components/brand_button/brand_button.dart';
-import 'package:selfprivacy/ui/components/brand_cards/brand_cards.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/components/cards/filled_card.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 
 class RecoveryConfirmServer extends StatefulWidget {
-  const RecoveryConfirmServer({final super.key});
+  const RecoveryConfirmServer({super.key});
 
   @override
   State<RecoveryConfirmServer> createState() => _RecoveryConfirmServerState();
@@ -39,12 +38,15 @@ class _RecoveryConfirmServerState extends State<RecoveryConfirmServer> {
             ? 'recovering.choose_server_description'.tr()
             : 'recovering.confirm_server_description'.tr(),
         hasBackButton: true,
+        ignoreBreakpoints: true,
+        onBackButtonPressed: () {
+          Navigator.of(context).popUntil((final route) => route.isFirst);
+        },
         hasFlashButton: false,
         children: [
           FutureBuilder<List<ServerBasicInfoWithValidators>>(
-            future: context
-                .read<ServerInstallationCubit>()
-                .getServersOnHetznerAccount(),
+            future:
+                context.read<ServerInstallationCubit>().getAvailableServers(),
             builder: (final context, final snapshot) {
               if (snapshot.hasData) {
                 final servers = snapshot.data;
@@ -53,8 +55,7 @@ class _RecoveryConfirmServerState extends State<RecoveryConfirmServer> {
                     if (servers != null && servers.isNotEmpty)
                       Column(
                         children: [
-                          if (servers.length == 1 ||
-                              (!_isExtended && _isServerFound(servers)))
+                          if (!_isExtended && _isServerFound(servers))
                             confirmServer(
                               context,
                               _firstValidServer(servers),
@@ -69,7 +70,7 @@ class _RecoveryConfirmServerState extends State<RecoveryConfirmServer> {
                       Center(
                         child: Text(
                           'recovering.no_servers'.tr(),
-                          style: Theme.of(context).textTheme.headline6,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
                   ],
@@ -96,8 +97,8 @@ class _RecoveryConfirmServerState extends State<RecoveryConfirmServer> {
             server: server,
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            title: 'recovering.confirm_server_accept'.tr(),
+          BrandButton.filled(
+            child: Text('recovering.confirm_server_accept'.tr()),
             onPressed: () => _showConfirmationDialog(context, server),
           ),
           const SizedBox(height: 16),
@@ -132,7 +133,7 @@ class _RecoveryConfirmServerState extends State<RecoveryConfirmServer> {
     required final ServerBasicInfoWithValidators server,
     final VoidCallback? onTap,
   }) =>
-      BrandCards.filled(
+      FilledCard(
         child: ListTile(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -262,7 +263,7 @@ class IsValidStringDisplay extends StatelessWidget {
     required this.isValid,
     required this.textIfValid,
     required this.textIfInvalid,
-    final super.key,
+    super.key,
   });
 
   final bool isValid;

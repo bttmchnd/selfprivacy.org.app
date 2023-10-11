@@ -1,10 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:selfprivacy/ui/components/brand_button/filled_button.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/info_box/info_box.dart';
 
 class RecoveryKeyReceiving extends StatelessWidget {
-  const RecoveryKeyReceiving({required this.recoveryKey, final super.key});
+  const RecoveryKeyReceiving({required this.recoveryKey, super.key});
 
   final String recoveryKey;
 
@@ -28,17 +29,12 @@ class RecoveryKeyReceiving extends StatelessWidget {
           const SizedBox(height: 16),
           const Divider(),
           const SizedBox(height: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.info_outlined, size: 24),
-              const SizedBox(height: 16),
-              Text('recovery_key.key_receiving_info'.tr()),
-            ],
+          InfoBox(
+            text: 'recovery_key.key_receiving_info'.tr(),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            title: 'recovery_key.key_receiving_done'.tr(),
+          BrandButton.filled(
+            child: Text('recovery_key.key_receiving_done'.tr()),
             onPressed: () {
               Navigator.of(context).popUntil((final route) => route.isFirst);
             },

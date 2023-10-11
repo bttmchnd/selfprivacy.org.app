@@ -1,5 +1,5 @@
 import 'package:selfprivacy/config/get_it_config.dart';
-import 'package:selfprivacy/logic/api_maps/server.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
 import 'package:selfprivacy/logic/common_enum/common_enum.dart';
 import 'package:selfprivacy/logic/cubit/app_config_dependent/authentication_dependend_cubit.dart';
 import 'package:selfprivacy/logic/models/json/api_token.dart';
@@ -15,18 +15,17 @@ class ApiDevicesCubit
 
   @override
   void load() async {
-    if (serverInstallationCubit.state is ServerInstallationFinished) {
-      final List<ApiToken>? devices = await _getApiTokens();
-      if (devices != null) {
-        emit(ApiDevicesState(devices, LoadingStatus.success));
-      } else {
-        emit(const ApiDevicesState([], LoadingStatus.error));
-      }
-    }
+    // if (serverInstallationCubit.state is ServerInstallationFinished) {
+    _refetch();
+    // }
   }
 
   Future<void> refresh() async {
     emit(const ApiDevicesState([], LoadingStatus.refreshing));
+    _refetch();
+  }
+
+  void _refetch() async {
     final List<ApiToken>? devices = await _getApiTokens();
     if (devices != null) {
       emit(ApiDevicesState(devices, LoadingStatus.success));
@@ -36,8 +35,8 @@ class ApiDevicesCubit
   }
 
   Future<List<ApiToken>?> _getApiTokens() async {
-    final ApiResponse<List<ApiToken>> response = await api.getApiTokens();
-    if (response.isSuccess) {
+    final GenericResult<List<ApiToken>> response = await api.getApiTokens();
+    if (response.success) {
       return response.data;
     } else {
       return null;
@@ -45,8 +44,8 @@ class ApiDevicesCubit
   }
 
   Future<void> deleteDevice(final ApiToken device) async {
-    final ApiResponse<void> response = await api.deleteApiToken(device.name);
-    if (response.isSuccess) {
+    final GenericResult<void> response = await api.deleteApiToken(device.name);
+    if (response.success) {
       emit(
         ApiDevicesState(
           state.devices.where((final d) => d.name != device.name).toList(),
@@ -55,17 +54,17 @@ class ApiDevicesCubit
       );
     } else {
       getIt<NavigationService>()
-          .showSnackBar(response.errorMessage ?? 'Error deleting device');
+          .showSnackBar(response.message ?? 'Error deleting device');
     }
   }
 
   Future<String?> getNewDeviceKey() async {
-    final ApiResponse<String> response = await api.createDeviceToken();
-    if (response.isSuccess) {
+    final GenericResult<String> response = await api.createDeviceToken();
+    if (response.success) {
       return response.data;
     } else {
       getIt<NavigationService>().showSnackBar(
-        response.errorMessage ?? 'Error getting new device key',
+        response.message ?? 'Error getting new device key',
       );
       return null;
     }

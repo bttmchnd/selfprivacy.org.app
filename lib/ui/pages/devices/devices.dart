@@ -1,3 +1,4 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:cubit_form/cubit_form.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -5,12 +6,14 @@ import 'package:selfprivacy/logic/common_enum/common_enum.dart';
 import 'package:selfprivacy/logic/cubit/devices/devices_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/json/api_token.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/info_box/info_box.dart';
 import 'package:selfprivacy/ui/pages/devices/new_device.dart';
 import 'package:selfprivacy/utils/route_transitions/basic.dart';
 
+@RoutePage()
 class DevicesScreen extends StatefulWidget {
-  const DevicesScreen({final super.key});
+  const DevicesScreen({super.key});
 
   @override
   State<DevicesScreen> createState() => _DevicesScreenState();
@@ -24,7 +27,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
     return RefreshIndicator(
       onRefresh: () async {
-        context.read<ApiDevicesCubit>().refresh();
+        await context.read<ApiDevicesCubit>().refresh();
       },
       child: BrandHeroScreen(
         heroTitle: 'devices.main_screen.header'.tr(),
@@ -51,19 +54,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
             const SizedBox(height: 16),
             const Divider(height: 1),
             const SizedBox(height: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  color: Theme.of(context).colorScheme.onBackground,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'devices.main_screen.tip'.tr(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
+            InfoBox(
+              text: 'devices.main_screen.tip'.tr(),
             ),
           ],
           const SizedBox(height: 24),
@@ -100,8 +92,7 @@ class _DevicesInfo extends StatelessWidget {
                 ),
           ),
           ...devicesStatus.otherDevices
-              .map((final device) => _DeviceTile(device: device))
-              .toList(),
+              .map((final device) => _DeviceTile(device: device)),
         ],
       );
 }

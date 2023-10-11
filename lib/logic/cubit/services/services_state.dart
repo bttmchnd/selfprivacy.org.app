@@ -1,93 +1,49 @@
 part of 'services_cubit.dart';
 
 class ServicesState extends ServerInstallationDependendState {
-  factory ServicesState.allOn() => const ServicesState(
-        isPasswordManagerEnable: true,
-        isCloudEnable: true,
-        isGitEnable: true,
-        isSocialNetworkEnable: true,
-        isVpnEnable: true,
-      );
-
-  factory ServicesState.allOff() => const ServicesState(
-        isPasswordManagerEnable: false,
-        isCloudEnable: false,
-        isGitEnable: false,
-        isSocialNetworkEnable: false,
-        isVpnEnable: false,
-      );
   const ServicesState({
-    required this.isPasswordManagerEnable,
-    required this.isCloudEnable,
-    required this.isGitEnable,
-    required this.isSocialNetworkEnable,
-    required this.isVpnEnable,
+    required this.services,
+    required this.lockedServices,
   });
 
-  final bool isPasswordManagerEnable;
-  final bool isCloudEnable;
-  final bool isGitEnable;
-  final bool isSocialNetworkEnable;
-  final bool isVpnEnable;
+  const ServicesState.empty()
+      : this(services: const [], lockedServices: const []);
 
-  ServicesState enableList(
-    final List<ServiceTypes> list,
-  ) =>
-      ServicesState(
-        isPasswordManagerEnable: list.contains(ServiceTypes.passwordManager)
-            ? true
-            : isPasswordManagerEnable,
-        isCloudEnable: list.contains(ServiceTypes.cloud) ? true : isCloudEnable,
-        isGitEnable:
-            list.contains(ServiceTypes.git) ? true : isPasswordManagerEnable,
-        isSocialNetworkEnable: list.contains(ServiceTypes.socialNetwork)
-            ? true
-            : isPasswordManagerEnable,
-        isVpnEnable:
-            list.contains(ServiceTypes.vpn) ? true : isPasswordManagerEnable,
-      );
+  final List<Service> services;
+  final List<String> lockedServices;
 
-  ServicesState disableList(
-    final List<ServiceTypes> list,
-  ) =>
-      ServicesState(
-        isPasswordManagerEnable: list.contains(ServiceTypes.passwordManager)
-            ? false
-            : isPasswordManagerEnable,
-        isCloudEnable:
-            list.contains(ServiceTypes.cloud) ? false : isCloudEnable,
-        isGitEnable:
-            list.contains(ServiceTypes.git) ? false : isPasswordManagerEnable,
-        isSocialNetworkEnable: list.contains(ServiceTypes.socialNetwork)
-            ? false
-            : isPasswordManagerEnable,
-        isVpnEnable:
-            list.contains(ServiceTypes.vpn) ? false : isPasswordManagerEnable,
-      );
+  List<Service> get servicesThatCanBeBackedUp => services
+      .where(
+        (final service) => service.canBeBackedUp,
+      )
+      .toList();
+
+  bool isServiceLocked(final String serviceId) =>
+      lockedServices.contains(serviceId);
+
+  Service? getServiceById(final String id) {
+    final service = services.firstWhere(
+      (final service) => service.id == id,
+      orElse: () => Service.empty,
+    );
+    if (service.id == 'empty') {
+      return null;
+    }
+    return service;
+  }
 
   @override
   List<Object> get props => [
-        isPasswordManagerEnable,
-        isCloudEnable,
-        isGitEnable,
-        isSocialNetworkEnable,
-        isVpnEnable
+        services,
+        lockedServices,
       ];
 
-  bool isEnableByType(final ServiceTypes type) {
-    switch (type) {
-      case ServiceTypes.passwordManager:
-        return isPasswordManagerEnable;
-      case ServiceTypes.cloud:
-        return isCloudEnable;
-      case ServiceTypes.socialNetwork:
-        return isSocialNetworkEnable;
-      case ServiceTypes.git:
-        return isGitEnable;
-      case ServiceTypes.vpn:
-        return isVpnEnable;
-      default:
-        throw Exception('wrong state');
-    }
-  }
+  ServicesState copyWith({
+    final List<Service>? services,
+    final List<String>? lockedServices,
+  }) =>
+      ServicesState(
+        services: services ?? this.services,
+        lockedServices: lockedServices ?? this.lockedServices,
+      );
 }

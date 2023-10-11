@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/forms/factories/field_cubit_factory.dart';
 import 'package:selfprivacy/logic/cubit/forms/setup/recovering/recovery_device_form_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
-import 'package:selfprivacy/ui/components/brand_button/filled_button.dart';
-import 'package:selfprivacy/ui/components/brand_hero_screen/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 
 class RecoverByRecoveryKey extends StatelessWidget {
-  const RecoverByRecoveryKey({final super.key});
+  const RecoverByRecoveryKey({super.key});
 
   @override
   Widget build(final BuildContext context) {
@@ -31,10 +31,12 @@ class RecoverByRecoveryKey extends StatelessWidget {
             heroSubtitle: 'recovering.method_recovery_input_description'.tr(),
             hasBackButton: true,
             hasFlashButton: false,
+            ignoreBreakpoints: true,
             onBackButtonPressed:
                 context.read<ServerInstallationCubit>().revertRecoveryStep,
             children: [
               CubitFormTextField(
+                autofocus: true,
                 formFieldCubit:
                     context.read<RecoveryDeviceFormCubit>().tokenField,
                 decoration: InputDecoration(
@@ -43,11 +45,11 @@ class RecoverByRecoveryKey extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                title: 'more.continue'.tr(),
+              BrandButton.filled(
                 onPressed: formCubitState.isSubmitting
                     ? null
                     : () => context.read<RecoveryDeviceFormCubit>().trySubmit(),
+                child: Text('basis.continue'.tr()),
               )
             ],
           );

@@ -1,14 +1,14 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/app_settings/app_settings_cubit.dart';
-import 'package:selfprivacy/ui/components/brand_button/brand_button.dart';
-import 'package:selfprivacy/ui/components/brand_text/brand_text.dart';
-import 'package:selfprivacy/utils/route_transitions/basic.dart';
+import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/router/router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
+@RoutePage()
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({required this.nextPage, final super.key});
+  const OnboardingPage({super.key});
 
-  final Widget nextPage;
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
@@ -22,15 +22,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(final BuildContext context) => SafeArea(
-        child: Scaffold(
-          body: PageView(
-            controller: pageController,
-            children: [
-              _withPadding(firstPage()),
-              _withPadding(secondPage()),
-            ],
-          ),
+  Widget build(final BuildContext context) => Scaffold(
+        body: PageView(
+          controller: pageController,
+          children: [
+            _withPadding(firstPage()),
+            _withPadding(secondPage()),
+          ],
         ),
       );
 
@@ -46,24 +44,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
           maxHeight: MediaQuery.of(context).size.height,
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 30),
-            BrandText.h2(
-              'onboarding.page1_title'.tr(),
-            ),
-            const SizedBox(height: 20),
-            BrandText.body2('onboarding.page1_text'.tr()),
-            Flexible(
-              child: Center(
-                child: Image.asset(
-                  _fileName(
-                    context: context,
-                    path: 'assets/images/onboarding',
-                    fileExtention: 'png',
-                    fileName: 'onboarding1',
+            Expanded(
+              child: ListView(
+                children: [
+                  const SizedBox(height: 30),
+                  Text(
+                    'onboarding.page1_title'.tr(),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page1_text'.tr(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 32),
+                  Center(
+                    child: Image.asset(
+                      _fileName(
+                        context: context,
+                        path: 'assets/images/onboarding',
+                        fileExtention: 'png',
+                        fileName: 'onboarding1',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             BrandButton.rised(
@@ -71,7 +77,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 pageController.animateToPage(
                   1,
                   duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeIn,
+                  curve: Curves.easeInOutCubicEmphasized,
                 );
               },
               text: 'basis.next'.tr(),
@@ -87,40 +93,60 @@ class _OnboardingPageState extends State<OnboardingPage> {
         ),
         child: Column(
           children: [
-            const SizedBox(height: 30),
-            BrandText.h2('onboarding.page2_title'.tr()),
-            const SizedBox(height: 20),
-            BrandText.body2('onboarding.page2_text'.tr()),
-            const SizedBox(height: 20),
-            Center(
-              child: Image.asset(
-                _fileName(
-                  context: context,
-                  path: 'assets/images/onboarding',
-                  fileExtention: 'png',
-                  fileName: 'logos_line',
-                ),
-              ),
-            ),
-            Flexible(
-              child: Center(
-                child: Image.asset(
-                  _fileName(
-                    context: context,
-                    path: 'assets/images/onboarding',
-                    fileExtention: 'png',
-                    fileName: 'onboarding2',
+            Expanded(
+              child: ListView(
+                children: [
+                  const SizedBox(height: 30),
+                  Text(
+                    'onboarding.page2_title'.tr(),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_text'.tr(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_server_provider_title'.tr(),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_server_provider_text'.tr(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_dns_provider_title'.tr(),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_dns_provider_text'.tr(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_backup_provider_title'.tr(),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'onboarding.page2_backup_provider_text'.tr(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ),
             ),
             BrandButton.rised(
               onPressed: () {
                 context.read<AppSettingsCubit>().turnOffOnboarding();
-                Navigator.of(context).pushAndRemoveUntil(
-                  materialRoute(widget.nextPage),
-                  (final route) => false,
-                );
+                context.router.replaceAll([
+                  const RootRoute(),
+                  const InitializingRoute(),
+                ]);
               },
               text: 'basis.got_it'.tr(),
             ),

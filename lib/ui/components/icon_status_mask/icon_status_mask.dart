@@ -4,11 +4,11 @@ import 'package:selfprivacy/logic/models/state_types.dart';
 
 class IconStatusMask extends StatelessWidget {
   const IconStatusMask({
-    required this.child,
+    required this.icon,
     required this.status,
-    final super.key,
+    super.key,
   });
-  final Icon child;
+  final Widget icon;
 
   final StateType status;
 
@@ -28,6 +28,12 @@ class IconStatusMask extends StatelessWidget {
       case StateType.warning:
         colors = BrandColors.warningGradientColors;
         break;
+      case StateType.error:
+        colors = [
+          Theme.of(context).colorScheme.error,
+          Theme.of(context).colorScheme.error,
+        ];
+        break;
     }
     return ShaderMask(
       shaderCallback: (final bounds) => LinearGradient(
@@ -36,7 +42,7 @@ class IconStatusMask extends StatelessWidget {
         colors: colors,
         tileMode: TileMode.mirror,
       ).createShader(bounds),
-      child: child,
+      child: icon,
     );
   }
 }
