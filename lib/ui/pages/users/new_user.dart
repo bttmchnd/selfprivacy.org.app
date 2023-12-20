@@ -74,31 +74,37 @@ class NewUserPage extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            icon: Icon(
-                              Icons.copy,
-                              size: 24.0,
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
-                            onPressed: () {
+                          InkWell(
+                            onTap: () {
                               String currentPassword = context
                                   .read<UserFormCubit>()
                                   .password
                                   .state
                                   .value;
-                              Clipboard.setData(
-                                  ClipboardData(text: currentPassword));
+                              PlatformAdapter.setClipboard(currentPassword);
                             },
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              Icons.refresh,
-                              size: 30.0,
-                              color: Theme.of(context).colorScheme.secondary,
+                            borderRadius: BorderRadius.circular(30),
+                            child: Padding(
+                              padding: EdgeInsets.all(10.0),
+                              child: Icon(
+                                Icons.copy,
+                                size: 24.0,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
                             ),
-                            onPressed:
-                                context.read<UserFormCubit>().genNewPassword,
                           ),
+                          InkWell(
+                            onTap: context.read<UserFormCubit>().genNewPassword,
+                            borderRadius: BorderRadius.circular(30),
+                            child: Padding(
+                              padding: EdgeInsets.all(8.0),
+                              child: Icon(
+                                Icons.refresh,
+                                size: 30.0,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
+                            ),
+                          )
                         ],
                       ),
                     ),
