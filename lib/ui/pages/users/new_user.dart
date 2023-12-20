@@ -71,12 +71,35 @@ class NewUserPage extends StatelessWidget {
                     labelText: 'basis.password'.tr(),
                     suffixIcon: Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: IconButton(
-                        icon: Icon(
-                          BrandIcons.refresh,
-                          color: Theme.of(context).colorScheme.secondary,
-                        ),
-                        onPressed: context.read<UserFormCubit>().genNewPassword,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              Icons.copy,
+                              size: 24.0,
+                              color: Theme.of(context).colorScheme.secondary,
+                            ),
+                            onPressed: () {
+                              String currentPassword = context
+                                  .read<UserFormCubit>()
+                                  .password
+                                  .state
+                                  .value;
+                              Clipboard.setData(
+                                  ClipboardData(text: currentPassword));
+                            },
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.refresh,
+                              size: 30.0,
+                              color: Theme.of(context).colorScheme.secondary,
+                            ),
+                            onPressed:
+                                context.read<UserFormCubit>().genNewPassword,
+                          ),
+                        ],
                       ),
                     ),
                   ),
