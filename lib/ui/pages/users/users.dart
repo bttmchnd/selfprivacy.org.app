@@ -25,7 +25,6 @@ import 'package:selfprivacy/ui/router/router.dart';
 import 'package:selfprivacy/utils/breakpoints.dart';
 import 'package:selfprivacy/utils/platform_adapter.dart';
 import 'package:selfprivacy/utils/ui_helpers.dart';
-import 'package:selfprivacy/utils/platform_adapter.dart';
 
 part 'new_user.dart';
 part 'user.dart';

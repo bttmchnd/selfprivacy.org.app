@@ -81,7 +81,7 @@ class NewUserPage extends StatelessWidget {
                               color: Theme.of(context).colorScheme.secondary,
                             ),
                             onPressed: () {
-                              String currentPassword = context
+                              final String currentPassword = context
                                   .read<UserFormCubit>()
                                   .password
                                   .state
