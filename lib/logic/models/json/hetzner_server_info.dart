@@ -155,6 +155,24 @@ class HetznerLocation {
     }
     return emoji;
   }
+
+  String get countryDisplayName {
+    String displayName = country;
+    switch (country.substring(0, 2)) {
+      case 'DE':
+        displayName = 'Germany';
+        break;
+
+      case 'FI':
+        displayName = 'Finland';
+        break;
+
+      case 'US':
+        displayName = 'United States';
+        break;
+    }
+    return displayName;
+  }
 }
 
 /// A Volume is a highly-available, scalable, and SSD-based block storage for Servers.

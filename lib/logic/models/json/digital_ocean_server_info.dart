@@ -65,13 +65,55 @@ class DigitalOceanLocation {
         emoji = '🇮🇳';
         break;
 
+      case 'syd':
+        emoji = '🇦🇺';
+        break;
+
       case 'nyc':
       case 'sfo':
         emoji = '🇺🇸';
         break;
     }
-
     return emoji;
+  }
+
+  String get countryDisplayName {
+    String displayName = slug;
+    switch (slug.substring(0, 3)) {
+      case 'fra':
+        displayName = 'Germany';
+        break;
+
+      case 'ams':
+        displayName = 'Netherlands';
+        break;
+
+      case 'sgp':
+        displayName = 'Singapore';
+        break;
+
+      case 'lon':
+        displayName = 'United Kingdom';
+        break;
+
+      case 'tor':
+        displayName = 'Canada';
+        break;
+
+      case 'blr':
+        displayName = 'India';
+        break;
+
+      case 'syd':
+        displayName = 'Australia';
+        break;
+
+      case 'nyc':
+      case 'sfo':
+        displayName = 'United States';
+        break;
+    }
+    return displayName;
   }
 }
 
