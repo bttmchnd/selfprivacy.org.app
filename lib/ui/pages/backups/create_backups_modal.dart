@@ -123,9 +123,6 @@ class _CreateBackupsModalState extends State<CreateBackupsModal> {
                 ),
               );
               descriptionWidgets.add(
-                const SizedBox(height: 4),
-              );
-              descriptionWidgets.add(
                 Text(service.backupDescription),
               );
             }
@@ -148,7 +145,10 @@ class _CreateBackupsModalState extends State<CreateBackupsModal> {
               title: Text(
                 service.displayName,
               ),
-              subtitle: Column(children: descriptionWidgets),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: descriptionWidgets,
+              ),
               secondary: SvgPicture.string(
                 service.svgIcon,
                 height: 24,
