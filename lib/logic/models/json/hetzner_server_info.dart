@@ -156,22 +156,25 @@ class HetznerLocation {
     return emoji;
   }
 
-  String get countryDisplayName {
-    String displayName = country;
+  String get countryDisplayKey {
+    String displayKey = 'countries.';
     switch (country.substring(0, 2)) {
       case 'DE':
-        displayName = 'Germany';
+        displayKey += 'germany';
         break;
 
       case 'FI':
-        displayName = 'Finland';
+        displayKey += 'finland';
         break;
 
       case 'US':
-        displayName = 'United States';
+        displayKey += 'united_states';
         break;
+
+      default:
+        displayKey = country;
     }
-    return displayName;
+    return displayKey;
   }
 }
 

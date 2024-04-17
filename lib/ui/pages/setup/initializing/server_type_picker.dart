@@ -121,7 +121,7 @@ class SelectLocationPage extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      location.country,
+                                      location.countryDisplayKey.tr(),
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium,

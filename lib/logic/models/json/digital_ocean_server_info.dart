@@ -77,43 +77,46 @@ class DigitalOceanLocation {
     return emoji;
   }
 
-  String get countryDisplayName {
-    String displayName = slug;
+  String get countryDisplayKey {
+    String displayKey = 'countries.';
     switch (slug.substring(0, 3)) {
       case 'fra':
-        displayName = 'Germany';
+        displayKey += 'germany';
         break;
 
       case 'ams':
-        displayName = 'Netherlands';
+        displayKey += 'netherlands';
         break;
 
       case 'sgp':
-        displayName = 'Singapore';
+        displayKey += 'singapore';
         break;
 
       case 'lon':
-        displayName = 'United Kingdom';
+        displayKey += 'united_kingdom';
         break;
 
       case 'tor':
-        displayName = 'Canada';
+        displayKey += 'canada';
         break;
 
       case 'blr':
-        displayName = 'India';
+        displayKey += 'india';
         break;
 
       case 'syd':
-        displayName = 'Australia';
+        displayKey += 'australia';
         break;
 
       case 'nyc':
       case 'sfo':
-        displayName = 'United States';
+        displayKey += 'united_states';
         break;
+
+      default:
+        displayKey = slug;
     }
-    return displayName;
+    return displayKey;
   }
 }
 

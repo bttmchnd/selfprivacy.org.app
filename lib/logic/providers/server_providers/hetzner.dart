@@ -156,7 +156,7 @@ class HetznerServerProvider extends ServerProvider {
           description: server.location.description,
           flag: server.location.flag,
           identifier: server.location.name,
-          country: server.location.countryDisplayName,
+          countryDisplayKey: server.location.countryDisplayKey,
         ),
       ),
     );
@@ -457,7 +457,7 @@ class HetznerServerProvider extends ServerProvider {
           description: rawLocation.description,
           flag: rawLocation.flag,
           identifier: rawLocation.name,
-          country: rawLocation.countryDisplayName,
+          countryDisplayKey: rawLocation.countryDisplayKey,
         );
       } catch (e) {
         continue;
