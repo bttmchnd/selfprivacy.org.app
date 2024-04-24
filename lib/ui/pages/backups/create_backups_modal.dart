@@ -120,6 +120,7 @@ class _CreateBackupsModalState extends State<CreateBackupsModal> {
                           .displayName,
                     },
                   ),
+                  style: Theme.of(context).textTheme.labelMedium,
                 ),
               );
               descriptionWidgets.add(
