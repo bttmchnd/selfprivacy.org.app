@@ -93,6 +93,11 @@ class JobsContent extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 10),
+              BrandButton.text(
+                onPressed: () => context.read<JobsCubit>().collectNixGarbage(),
+                title: 'jobs.collect_nix_garbage'.tr(),
+              ),
             ];
           }
         } else if (state is JobsStateLoading) {
