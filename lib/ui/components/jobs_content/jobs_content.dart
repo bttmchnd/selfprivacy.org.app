@@ -96,7 +96,7 @@ class JobsContent extends StatelessWidget {
               ),
               const Gap(10),
               BrandButton.text(
-                onPressed: () => context.read<JobsCubit>().collectNixGarbage(),
+                onPressed: context.read<JobsCubit>().collectNixGarbage,
                 title: 'jobs.collect_nix_garbage'.tr(),
               ),
             ];
