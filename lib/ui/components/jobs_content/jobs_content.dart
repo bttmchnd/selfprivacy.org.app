@@ -94,11 +94,6 @@ class JobsContent extends StatelessWidget {
                   );
                 },
               ),
-              const Gap(10),
-              BrandButton.text(
-                onPressed: context.read<JobsCubit>().collectNixGarbage,
-                title: 'jobs.collect_nix_garbage'.tr(),
-              ),
             ];
           }
         } else if (state is JobsStateLoading) {
