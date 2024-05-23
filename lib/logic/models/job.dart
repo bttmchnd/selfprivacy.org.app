@@ -74,7 +74,11 @@ class CollectNixGarbageJob extends ClientJob {
       !jobs.any((final job) => job is CollectNixGarbageJob);
 
   @override
-  Future<(bool, String)> execute() async => (false, 'unimplemented');
+  Future<(bool, String)> execute() async {
+    final result =
+        await getIt<ApiConnectionRepository>().api.collectNixGarbage();
+    return (result.success, result.message ?? '');
+  }
 
   @override
   CollectNixGarbageJob copyWithNewStatus({
