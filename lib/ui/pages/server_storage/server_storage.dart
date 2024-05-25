@@ -46,6 +46,7 @@ class _ServerStoragePageState extends State<ServerStoragePage> {
       hasBackButton: true,
       heroTitle: 'storage.card_title'.tr(),
       bodyPadding: const EdgeInsets.symmetric(vertical: 16.0),
+      hasFlashButton: true,
       children: [
         ...widget.diskStatus.diskVolumes.map(
           (final volume) => Column(
