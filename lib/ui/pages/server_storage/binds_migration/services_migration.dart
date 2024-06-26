@@ -186,6 +186,14 @@ class _ServicesMigrationPageState extends State<ServicesMigrationPage> {
                               ServiceMove(
                                 service,
                                 serviceToDisk[service.id]!,
+                                widget.diskStatus.diskVolumes
+                                        .firstWhere(
+                                          (final volume) =>
+                                              volume.name ==
+                                              serviceToDisk[service.id]!,
+                                        )
+                                        .providerVolume !=
+                                    null,
                               ),
                             );
                       }

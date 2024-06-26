@@ -146,6 +146,7 @@ mixin ServicesApi on GraphQLApiMap {
   Future<GenericResult<ServerJob?>> moveService(
     final String serviceId,
     final String destination,
+    final bool isProviderVolume,
   ) async {
     try {
       final GraphQLClient client = await getClient();
@@ -153,6 +154,7 @@ mixin ServicesApi on GraphQLApiMap {
         input: Input$MoveServiceInput(
           serviceId: serviceId,
           location: destination,
+          isProviderVolume: isProviderVolume,
         ),
       );
       final mutation = Options$Mutation$MoveService(variables: variables);

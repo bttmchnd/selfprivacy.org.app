@@ -712,10 +712,12 @@ class Input$MoveServiceInput {
   factory Input$MoveServiceInput({
     required String serviceId,
     required String location,
+    required bool isProviderVolume,
   }) =>
       Input$MoveServiceInput._({
         r'serviceId': serviceId,
         r'location': location,
+        r'isProviderVolume': isProviderVolume,
       });
 
   Input$MoveServiceInput._(this._$data);
@@ -726,6 +728,8 @@ class Input$MoveServiceInput {
     result$data['serviceId'] = (l$serviceId as String);
     final l$location = data['location'];
     result$data['location'] = (l$location as String);
+    final l$isProviderVolume = data['isProviderVolume'];
+    result$data['isProviderVolume'] = (l$isProviderVolume as bool);
     return Input$MoveServiceInput._(result$data);
   }
 
@@ -735,12 +739,16 @@ class Input$MoveServiceInput {
 
   String get location => (_$data['location'] as String);
 
+  bool get isProviderVolume => (_$data['isProviderVolume'] as bool);
+
   Map<String, dynamic> toJson() {
     final result$data = <String, dynamic>{};
     final l$serviceId = serviceId;
     result$data['serviceId'] = l$serviceId;
     final l$location = location;
     result$data['location'] = l$location;
+    final l$isProviderVolume = isProviderVolume;
+    result$data['isProviderVolume'] = l$isProviderVolume;
     return result$data;
   }
 
@@ -769,6 +777,11 @@ class Input$MoveServiceInput {
     if (l$location != lOther$location) {
       return false;
     }
+    final l$isProviderVolume = isProviderVolume;
+    final lOther$isProviderVolume = other.isProviderVolume;
+    if (l$isProviderVolume != lOther$isProviderVolume) {
+      return false;
+    }
     return true;
   }
 
@@ -776,9 +789,11 @@ class Input$MoveServiceInput {
   int get hashCode {
     final l$serviceId = serviceId;
     final l$location = location;
+    final l$isProviderVolume = isProviderVolume;
     return Object.hashAll([
       l$serviceId,
       l$location,
+      l$isProviderVolume,
     ]);
   }
 }
@@ -795,6 +810,7 @@ abstract class CopyWith$Input$MoveServiceInput<TRes> {
   TRes call({
     String? serviceId,
     String? location,
+    bool? isProviderVolume,
   });
 }
 
@@ -814,6 +830,7 @@ class _CopyWithImpl$Input$MoveServiceInput<TRes>
   TRes call({
     Object? serviceId = _undefined,
     Object? location = _undefined,
+    Object? isProviderVolume = _undefined,
   }) =>
       _then(Input$MoveServiceInput._({
         ..._instance._$data,
@@ -821,6 +838,8 @@ class _CopyWithImpl$Input$MoveServiceInput<TRes>
           'serviceId': (serviceId as String),
         if (location != _undefined && location != null)
           'location': (location as String),
+        if (isProviderVolume != _undefined && isProviderVolume != null)
+          'isProviderVolume': (isProviderVolume as bool),
       }));
 }
 
@@ -833,6 +852,7 @@ class _CopyWithStubImpl$Input$MoveServiceInput<TRes>
   call({
     String? serviceId,
     String? location,
+    bool? isProviderVolume,
   }) =>
       _res;
 }

@@ -203,6 +203,7 @@ input MigrateToBindsInput {
 input MoveServiceInput {
   serviceId: String!
   location: String!
+  isProviderVolume: Boolean!
 }
 
 type Mutation {

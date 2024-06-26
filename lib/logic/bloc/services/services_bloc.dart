@@ -117,9 +117,8 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     final ServiceMove event,
     final Emitter<ServicesState> emit,
   ) async {
-    final migrationJob = await getIt<ApiConnectionRepository>()
-        .api
-        .moveService(event.service.id, event.destination);
+    final migrationJob = await getIt<ApiConnectionRepository>().api.moveService(
+        event.service.id, event.destination, event.isProviderVolume);
     if (!migrationJob.success) {
       getIt<NavigationService>()
           .showSnackBar(migrationJob.message ?? 'jobs.generic_error'.tr());
