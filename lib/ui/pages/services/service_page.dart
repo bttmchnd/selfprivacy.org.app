@@ -63,7 +63,7 @@ class _ServicePageState extends State<ServicePage> {
       children: [
         ServiceStatusCard(status: service.status),
         const SizedBox(height: 16),
-        if (service.url != null)
+        if (service.url != null && !serviceDisabled)
           ListTile(
             iconColor: Theme.of(context).colorScheme.onBackground,
             onTap: () => launchURL(service.url),
@@ -77,13 +77,10 @@ class _ServicePageState extends State<ServicePage> {
               'service_page.open_in_browser'.tr(),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            subtitle: !serviceDisabled
-                ? Text(
-                    service.url!.replaceAll('https://', ''),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  )
-                : null,
-            enabled: !serviceDisabled && !serviceLocked,
+            subtitle: Text(
+              service.url!.replaceAll('https://', ''),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
         const SizedBox(height: 8),
         const Divider(),
