@@ -77,10 +77,13 @@ class _ServicePageState extends State<ServicePage> {
               'service_page.open_in_browser'.tr(),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            subtitle: Text(
-              service.url!.replaceAll('https://', ''),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            subtitle: !serviceDisabled
+                ? Text(
+                    service.url!.replaceAll('https://', ''),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  )
+                : null,
+            enabled: !serviceDisabled && !serviceLocked,
           ),
         const SizedBox(height: 8),
         const Divider(),
