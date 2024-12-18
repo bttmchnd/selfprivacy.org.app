@@ -33,8 +33,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
   Widget build(final BuildContext context) {
     final bool isReady = context.watch<ServerInstallationCubit>().state
         is ServerInstallationFinished;
-    final backupsState = context.watch<BackupsBloc>().state;
-    _backupsCardSubtitle(backupsState);
+    final BackupsState backupsState = context.watch<BackupsBloc>().state;
 
     final DnsRecordsStatus dnsStatus =
         context.watch<DnsRecordsCubit>().state.dnsState;
@@ -143,20 +142,30 @@ class _ProvidersPageState extends State<ProvidersPage> {
 
   String _backupsCardSubtitle(final BackupsState backupsState) {
     if (backupsState is BackupsInitialized) {
-      final period = backupsState.autobackupPeriod;
-      final backups = backupsState.backups;
+      final timeSince = backupsState.timeSinceLastBackup();
+      if (timeSince == null) {
+        return '';
+      }
+
+      int numericValue = 0;
+      String measurement = 'backup.measurement.seconds'.tr();
+      if (timeSince.inMinutes < 1) {
+        numericValue = timeSince.inSeconds;
+      } else if (timeSince.inHours < 1) {
+        numericValue = timeSince.inMinutes;
+        measurement = 'backup.measurement.minutes'.tr();
+      } else if (timeSince.inDays < 1) {
+        numericValue = timeSince.inHours;
+        measurement = 'backup.measurement.hours'.tr();
+      } else {
+        numericValue = timeSince.inDays;
+        measurement = 'backup.measurement.days'.tr();
+      }
+
       return 'backup.card_subtitle'.tr(
         namedArgs: {
-          'backupsPeriod': (period != null)
-              ? 'backup.autobackup_period_every'.tr(
-                  namedArgs: {
-                    'period': period.toPrettyString(context.locale),
-                  },
-                )
-              : 'backup.autobackup_period_never'.tr(),
-          'lastBackups': backups.isNotEmpty
-              ? DateFormat('yyyy-MM-dd H:m').format(backups.first.time)
-              : 'backup.card_subtitle_never'.tr(),
+          'numericValue': numericValue.toString(),
+          'measurement': measurement,
         },
       );
     } else if (backupsState is BackupsLoading ||

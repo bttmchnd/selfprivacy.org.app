@@ -221,8 +221,13 @@
     },
     "backup": {
         "card_title": "Backup",
-        "card_subtitle": "{backupsPeriod} · Last backup: {lastBackups}",
-        "card_subtitle_never": "Never",
+        "card_subtitle": "Last backup was {numericValue}{measurement} ago",
+        "measurement": {
+            "seconds": "sec",
+            "minutes": "min",
+            "hours": "h",
+            "days": "d"
+        },
         "description": "Will save your day in case of incident: hackers attack, server deletion, etc.",
         "reupload_key": "Force reupload key",
         "reuploaded_key": "Key reuploaded",
