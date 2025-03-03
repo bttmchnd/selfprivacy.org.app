@@ -137,12 +137,12 @@
     },
     "storage": {
         "extending_volume_description": "调整卷大小将允许您在服务器上存储更多数据，而无需扩展服务器本身。卷只能扩展：无法收缩。",
-        "extending_volume_modal_description": "升级到{}，每月{}的套餐。",
+        "extending_volume_modal_description": "升级到{size}，每月{price}的套餐。",
         "card_title": "服务器存储",
         "status_ok": "磁盘使用情况正常",
         "status_error": "磁盘空间不足",
         "disk_usage": "已使用 {}",
-        "disk_total": "{} 总共 · {}",
+        "disk_total": "{sizeTotal} 总共 · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -182,7 +182,6 @@
         "choose_location_type_text": "不同的位置提供不同的服务器配置、价格和连接速度。",
         "select_provider_price_text_hetzner": "每月 €8，提供一个相对较小的服务器和50GB的磁盘存储空间",
         "select_provider_email_notice": "新客户将无法使用电子邮件托管。然而，一旦完成首次付款，将解锁该功能。",
-        "what": "这意味着什么？",
         "choose_server_type_text": "不同的资源大小支持不同的服务。别担心，您可以随时扩展您的服务器",
         "server_started": "服务器已启动。现在将进行验证并重新启动…",
         "one_more_restart": "还需一次重启以应用您的安全证书。",
@@ -198,7 +197,7 @@
         "select_provider_payment_text_hetzner": "信用卡、SWIFT、SEPA、PayPal",
         "select_provider_payment_text_do": "信用卡、Google Pay、PayPal",
         "select_provider_site_button": "访问网站",
-        "connect_to_server_provider": "现在登录 ",
+        "connect_to_server_provider": "现在登录 {provider}",
         "connect_to_server_provider_text": "使用 API 令牌，SelfPrivacy 将能够租用一台机器并在其上设置您的服务器",
         "how": "如何获取 API 令牌",
         "provider_bad_key_error": "提供商 API 密钥无效",
@@ -236,7 +235,7 @@
         "check": "检查",
         "create_master_account": "创建主账户",
         "enter_username_and_password": "输入用户名和强密码",
-        "checks": "检查已完成\n{} 个中的 {} 个"
+        "checks": "检查已完成\n{done} 个中的 {total} 个"
     },
     "recovering": {
         "method_device_input_description": "输入您的授权令牌",
@@ -329,7 +328,6 @@
         "key_creation_date": "创建于 {}",
         "key_replace_button": "生成新密钥",
         "key_receiving_info": "密钥永远不会再次显示，但您可以将其替换为另一个密钥。",
-        "key_receiving_done": "完成！",
         "generation_error": "无法生成恢复密钥。{}"
     },
     "modals": {
@@ -344,7 +342,6 @@
         "are_you_sure": "您确定吗？",
         "purge_all_keys": "清除所有身份验证密钥？",
         "purge_all_keys_confirm": "是的，清除我的所有令牌",
-        "delete_server_volume": "删除服务器和卷？",
         "reboot": "重启",
         "yes": "是",
         "no": "否"
@@ -447,8 +444,7 @@
     },
     "console_page": {
         "title": "控制台",
-        "copy": "复制",
-        "waiting": "等待初始化…"
+        "copy": "复制"
     },
     "about_application_page": {
         "title": "关于与支持",
@@ -482,7 +478,7 @@
         "change_application_theme": "切换应用主题",
         "dangerous_settings": "危险设置",
         "reset_config_title": "重置应用配置",
-        "delete_server_title": "删除服务器"
+        "reset_config_description": "重置API密钥和root用户。"
     },
     "ssh": {
         "title": "SSH密钥",

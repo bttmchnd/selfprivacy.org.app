@@ -25,6 +25,8 @@ class ServerHostingDetailsAdapter extends TypeAdapter<ServerHostingDetails> {
       provider: fields[6] == null
           ? ServerProviderType.hetzner
           : fields[6] as ServerProviderType,
+      serverLocation: fields[7] as String?,
+      serverType: fields[8] as String?,
       startTime: fields[2] as DateTime?,
     );
   }
@@ -32,21 +34,25 @@ class ServerHostingDetailsAdapter extends TypeAdapter<ServerHostingDetails> {
   @override
   void write(BinaryWriter writer, ServerHostingDetails obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.ip4)
       ..writeByte(1)
       ..write(obj.id)
-      ..writeByte(3)
-      ..write(obj.createTime)
       ..writeByte(2)
       ..write(obj.startTime)
+      ..writeByte(3)
+      ..write(obj.createTime)
       ..writeByte(4)
       ..write(obj.volume)
       ..writeByte(5)
       ..write(obj.apiToken)
       ..writeByte(6)
-      ..write(obj.provider);
+      ..write(obj.provider)
+      ..writeByte(7)
+      ..write(obj.serverLocation)
+      ..writeByte(8)
+      ..write(obj.serverType);
   }
 
   @override
@@ -77,13 +83,14 @@ class ServerProviderVolumeAdapter extends TypeAdapter<ServerProviderVolume> {
       serverId: fields[4] as int?,
       linuxDevice: fields[5] as String?,
       uuid: fields[6] as String?,
+      location: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, ServerProviderVolume obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(1)
       ..write(obj.id)
       ..writeByte(2)
@@ -95,7 +102,9 @@ class ServerProviderVolumeAdapter extends TypeAdapter<ServerProviderVolume> {
       ..writeByte(5)
       ..write(obj.linuxDevice)
       ..writeByte(6)
-      ..write(obj.uuid);
+      ..write(obj.uuid)
+      ..writeByte(7)
+      ..write(obj.location);
   }
 
   @override

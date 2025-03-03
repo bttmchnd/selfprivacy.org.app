@@ -4,11 +4,14 @@ import 'package:selfprivacy/logic/api_maps/generic_result.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/graphql_api_map.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/backups.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/disk_volumes.graphql.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/logs.graphql.dart';
+import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/monitoring.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/schema.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/server_api.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/server_settings.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/services.graphql.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/schema/users.graphql.dart';
+import 'package:selfprivacy/logic/get_it/resources_model.dart';
 import 'package:selfprivacy/logic/models/auto_upgrade_settings.dart';
 import 'package:selfprivacy/logic/models/backup.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
@@ -21,6 +24,8 @@ import 'package:selfprivacy/logic/models/json/dns_records.dart';
 import 'package:selfprivacy/logic/models/json/recovery_token_status.dart';
 import 'package:selfprivacy/logic/models/json/server_disk_volume.dart';
 import 'package:selfprivacy/logic/models/json/server_job.dart';
+import 'package:selfprivacy/logic/models/metrics.dart';
+import 'package:selfprivacy/logic/models/server_logs.dart';
 import 'package:selfprivacy/logic/models/service.dart';
 import 'package:selfprivacy/logic/models/ssh_settings.dart';
 import 'package:selfprivacy/logic/models/system_settings.dart';
@@ -33,6 +38,8 @@ part 'server_actions_api.dart';
 part 'services_api.dart';
 part 'users_api.dart';
 part 'volume_api.dart';
+part 'logs_api.dart';
+part 'monitoring_api.dart';
 
 class ServerApi extends GraphQLApiMap
     with
@@ -41,7 +48,9 @@ class ServerApi extends GraphQLApiMap
         ServerActionsApi,
         ServicesApi,
         UsersApi,
-        BackupsApi {
+        BackupsApi,
+        LogsApi,
+        MonitoringApi {
   ServerApi({
     this.hasLogger = false,
     this.isWithToken = true,
@@ -57,7 +66,7 @@ class ServerApi extends GraphQLApiMap
   String customToken;
   @override
   String? get rootAddress =>
-      overrideDomain ?? getIt<ApiConfigModel>().serverDomain?.domainName;
+      overrideDomain ?? getIt<ResourcesModel>().serverDomain?.domainName;
   String? overrideDomain;
 
   Future<String?> getApiVersion() async {
@@ -528,6 +537,41 @@ class ServerApi extends GraphQLApiMap
       token = GenericResult<String>(
         success: true,
         data: response.parsedData!.api.getNewDeviceApiKey.key!,
+      );
+    } catch (e) {
+      print(e);
+      token = GenericResult<String>(
+        success: false,
+        data: '',
+        message: e.toString(),
+      );
+    }
+
+    return token;
+  }
+
+  Future<GenericResult<String>> refreshDeviceApiToken() async {
+    GenericResult<String> token;
+    QueryResult<Mutation$RefreshDeviceApiToken> response;
+
+    try {
+      final GraphQLClient client = await getClient();
+
+      final mutation = Options$Mutation$RefreshDeviceApiToken();
+      response = await client.mutate$RefreshDeviceApiToken(
+        mutation,
+      );
+      if (response.hasException) {
+        print(response.exception.toString());
+        token = GenericResult<String>(
+          success: false,
+          data: '',
+          message: response.exception.toString(),
+        );
+      }
+      token = GenericResult<String>(
+        success: true,
+        data: response.parsedData!.api.refreshDeviceApiToken.token!,
       );
     } catch (e) {
       print(e);

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/forms/setup/initializing/dns_provider_form_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/support_system/support_system_cubit.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
 import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 
 class RecoveryConfirmDns extends StatelessWidget {
@@ -24,6 +24,8 @@ class RecoveryConfirmDns extends StatelessWidget {
           final String providerDisplayName =
               appConfig.state.serverDomain?.provider.displayName ??
                   'DNS Provider';
+          final String providerSupportArticle =
+              appConfig.state.serverDomain?.provider.supportArticle ?? '';
           return BrandHeroScreen(
             heroTitle: 'recovering.provider_connected'.tr(
               args: [providerDisplayName],
@@ -49,18 +51,18 @@ class RecoveryConfirmDns extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              BrandButton.rised(
+              BrandButton.filled(
                 onPressed: formCubitState.isSubmitting
                     ? null
                     : () => context.read<DnsProviderFormCubit>().trySubmit(),
-                text: 'basis.connect'.tr(),
+                title: 'basis.connect'.tr(),
               ),
               const SizedBox(height: 16),
               Builder(
                 builder: (final context) => BrandButton.text(
                   onPressed: () =>
                       context.read<SupportSystemCubit>().showArticle(
-                            article: 'how_cloudflare',
+                            article: providerSupportArticle,
                             context: context,
                           ),
                   title: 'initializing.how'.tr(),

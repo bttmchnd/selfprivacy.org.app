@@ -45,7 +45,6 @@
     },
     "console_page": {
         "title": "Console",
-        "waiting": "En attente de l'initialisation…",
         "copy": "Copier"
     },
     "about_application_page": {
@@ -153,7 +152,7 @@
         "status_ok": "L'utilisation du disque est OK",
         "status_error": "Faible espace disque",
         "disk_usage": "{} utilisé",
-        "disk_total": "{} total · {}",
+        "disk_total": "{sizeTotal} total · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -225,7 +224,6 @@
         "no": "Non",
         "yes": "Oui",
         "reboot": "Redémarrer",
-        "delete_server_volume": "Supprimer le serveur et le volume?",
         "purge_all_keys_confirm": "Oui, purger tous mes tokens",
         "purge_all_keys": "Purger toutes les clés d'authentification?",
         "are_you_sure": "Êtes-vous sûr?",

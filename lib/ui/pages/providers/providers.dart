@@ -1,19 +1,21 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
 import 'package:selfprivacy/config/brand_theme.dart';
 import 'package:selfprivacy/logic/bloc/backups/backups_bloc.dart';
+import 'package:selfprivacy/logic/bloc/outdated_server_checker/outdated_server_checker_bloc.dart';
 import 'package:selfprivacy/logic/bloc/volumes/volumes_bloc.dart';
 import 'package:selfprivacy/logic/cubit/dns_records/dns_records_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/state_types.dart';
-import 'package:selfprivacy/ui/components/brand_header/brand_header.dart';
-import 'package:selfprivacy/ui/components/brand_icons/brand_icons.dart';
-import 'package:selfprivacy/ui/components/icon_status_mask/icon_status_mask.dart';
-import 'package:selfprivacy/ui/components/not_ready_card/not_ready_card.dart';
+import 'package:selfprivacy/ui/atoms/icons/brand_icons.dart';
+import 'package:selfprivacy/ui/molecules/cards/not_ready_card.dart';
+import 'package:selfprivacy/ui/molecules/cards/providers_page_card.dart';
+import 'package:selfprivacy/ui/molecules/cards/server_outdated_card.dart';
+import 'package:selfprivacy/ui/organisms/headers/brand_header.dart';
 import 'package:selfprivacy/ui/router/router.dart';
 import 'package:selfprivacy/utils/breakpoints.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -30,8 +32,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
   Widget build(final BuildContext context) {
     final bool isReady = context.watch<ServerInstallationCubit>().state
         is ServerInstallationFinished;
-    final bool isBackupInitialized =
-        context.watch<BackupsBloc>().state.isInitialized;
+    final BackupsState backupsState = context.watch<BackupsBloc>().state;
+
     final DnsRecordsStatus dnsStatus =
         context.watch<DnsRecordsCubit>().state.dnsState;
 
@@ -39,6 +41,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
 
     final ServerInstallationState appConfig =
         context.watch<ServerInstallationCubit>().state;
+
+    final OutdatedServerCheckerState outdatedServerCheckerState =
+        context.watch<OutdatedServerCheckerBloc>().state;
 
     StateType getServerStatus() {
       if (!isReady) {
@@ -70,13 +75,22 @@ class _ProvidersPageState extends State<ProvidersPage> {
             )
           : null,
       body: ListView(
-        padding: paddingH15V0,
+        padding: paddingH16V0,
         children: [
           if (!isReady) ...[
             const NotReadyCard(),
             const SizedBox(height: 16),
           ],
-          _Card(
+          if (outdatedServerCheckerState is OutdatedServerCheckerOutdated) ...[
+            ServerOutdatedCard(
+              requiredVersion:
+                  outdatedServerCheckerState.requiredVersion.toString(),
+              currentVersion:
+                  outdatedServerCheckerState.currentVersion.toString(),
+            ),
+            const SizedBox(height: 16),
+          ],
+          ProvidersPageCard(
             state: getServerStatus(),
             icon: BrandIcons.server,
             title: 'server.card_title'.tr(),
@@ -88,98 +102,76 @@ class _ProvidersPageState extends State<ProvidersPage> {
                 : null,
           ),
           const SizedBox(height: 16),
-          _Card(
-            state: getDnsStatus(),
-            icon: BrandIcons.globe,
-            title: 'domain.screen_title'.tr(),
-            subtitle: appConfig.isDomainSelected
-                ? appConfig.serverDomain!.domainName
-                : '',
-            onTap: isClickable()
-                ? () => context.pushRoute(const DnsDetailsRoute())
-                : null,
+          Skeletonizer(
+            enabled: dnsStatus == DnsRecordsStatus.refreshing,
+            enableSwitchAnimation: true,
+            child: ProvidersPageCard(
+              state: getDnsStatus(),
+              icon: BrandIcons.globe,
+              title: 'domain.screen_title'.tr(),
+              subtitle: appConfig.isDomainSelected
+                  ? appConfig.serverDomain!.domainName
+                  : '',
+              onTap: isClickable()
+                  ? () => context.pushRoute(const DnsDetailsRoute())
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
-          _Card(
-            state: isBackupInitialized
-                ? StateType.stable
-                : StateType.uninitialized,
-            icon: BrandIcons.save,
-            title: 'backup.card_title'.tr(),
-            subtitle: isBackupInitialized ? 'backup.card_subtitle'.tr() : '',
-            onTap: isClickable()
-                ? () => context.pushRoute(const BackupDetailsRoute())
-                : null,
+          Skeletonizer(
+            enabled: backupsState is BackupsLoading ||
+                backupsState is BackupsInitial,
+            enableSwitchAnimation: true,
+            child: ProvidersPageCard(
+              state: backupsState is BackupsInitialized
+                  ? StateType.stable
+                  : StateType.uninitialized,
+              icon: BrandIcons.save,
+              title: 'backup.card_title'.tr(),
+              subtitle: _backupsCardSubtitle(backupsState),
+              onTap: isClickable()
+                  ? () => context.pushRoute(const BackupDetailsRoute())
+                  : null,
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _Card extends StatelessWidget {
-  const _Card({
-    required this.state,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
-  });
+  String _backupsCardSubtitle(final BackupsState backupsState) {
+    if (backupsState is BackupsInitialized) {
+      final timeSince = backupsState.timeSinceLastBackup();
+      if (timeSince == null) {
+        return '';
+      }
 
-  final Function()? onTap;
-  final StateType state;
-  final IconData icon;
-  final String title;
-  final String subtitle;
+      int numericValue = 0;
+      String measurement = 'backup.measurement.seconds'.tr();
+      if (timeSince.inMinutes < 1) {
+        numericValue = timeSince.inSeconds;
+      } else if (timeSince.inHours < 1) {
+        numericValue = timeSince.inMinutes;
+        measurement = 'backup.measurement.minutes'.tr();
+      } else if (timeSince.inDays < 1) {
+        numericValue = timeSince.inHours;
+        measurement = 'backup.measurement.hours'.tr();
+      } else {
+        numericValue = timeSince.inDays;
+        measurement = 'backup.measurement.days'.tr();
+      }
 
-  @override
-  Widget build(final BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkResponse(
-          highlightShape: BoxShape.rectangle,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    IconStatusMask(
-                      status: state,
-                      icon: Icon(icon, size: 30, color: Colors.white),
-                    ),
-                    const Gap(8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
-                    if (state != StateType.uninitialized)
-                      IconStatusMask(
-                        status: state,
-                        icon: Icon(
-                          state == StateType.stable
-                              ? Icons.check_circle_outline
-                              : state == StateType.warning
-                                  ? Icons.warning_amber_outlined
-                                  : Icons.error_outline,
-                          color: Colors.white,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (state != StateType.uninitialized)
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-              ],
-            ),
-          ),
-        ),
+      return 'backup.card_subtitle'.tr(
+        namedArgs: {
+          'numericValue': numericValue.toString(),
+          'measurement': measurement,
+        },
       );
+    } else if (backupsState is BackupsLoading ||
+        backupsState is BackupsInitial) {
+      return 'basis.loading'.tr();
+    } else {
+      return '';
+    }
+  }
 }

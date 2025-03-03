@@ -29,7 +29,7 @@
         "choose_server_type_payment_ip": "{} لعنوان IPv4 العام",
         "use_this_domain": "هل تريد استخدام هذا النطاق؟",
         "select_provider": "اختر أي مزود من القائمة التالية. كل منهم يدعم SelfPrivacy",
-        "connect_to_server_provider": "قم بتسجيل الدخول الآن ",
+        "connect_to_server_provider": "قم بتسجيل الدخول الآن {provider}",
         "multiple_domains_found": "لقد وجدت نطاقات عديدة",
         "steps": {
             "master_account": "الحساب الرئيسي",
@@ -85,14 +85,13 @@
         "save_domain": "احفظ النطاق",
         "final": "الخطوة الأخيرة",
         "create_server": "قم بإنشاء الخادم",
-        "what": "ماذا يعني هذا؟",
         "server_started": "تم تشغيل الخادم، سيتم التحقق منه وإعادة تشغيله الآن…",
         "domain_critical_error": "لم نتمكن من الوصول لهذا النطاق! انقر لمعرفة المزيد…",
         "until_the_next_check": "حتى التحقق التالي: ",
         "check": "تحقق",
         "one_more_restart": "ستتم إعادة التشغيل مرة أخرى حتى يتم تطبيق شهادة الأمان الخاصة بك.",
         "create_master_account": "إنشاء الحساب الرئيسي",
-        "checks": "جميع إجراءات التحقق قد اكتملت.\n{} من أصل {}",
+        "checks": "جميع إجراءات التحقق قد اكتملت.\n{done} من أصل {total}",
         "select_provider_price_free": "مجاني"
     },
     "cloud": {
@@ -156,7 +155,6 @@
         "key_valid_until": "صالح حتى {}",
         "key_valid_for": "صالح حتى {} استخدامات",
         "key_creation_date": "تم إنشاءه في {}",
-        "key_receiving_done": "تم!",
         "key_replace_button": "قم بتوليد مفتاح جديد",
         "key_receiving_info": "لن يتم إظهار المفتاح مرة أخرى، لكن ستتمكن من استبداله بواحد آخر.",
         "generation_error": "لم نتمكن من توليد مفتاح الاسترجاع. {}"
@@ -173,7 +171,6 @@
         "destroy_server": "هل تريد إنهاء هذا الخادم وإنشاء واحد جديد؟",
         "try_again": "هل تريد المحاولة مرة أخرى؟",
         "purge_all_keys": "هل تريد محو جميع مفاتيح الّتي مُنحت الموافقة؟",
-        "delete_server_volume": "هل تريد حذف الخادم ووحدة التخزين؟",
         "reboot": "قم بإعادة التشغيل",
         "yes": "نعم",
         "no": "لا"
@@ -304,7 +301,6 @@
     },
     "console_page": {
         "title": "لوحة التحكم",
-        "waiting": "جاري الإنتظار للتهيئة…",
         "copy": "انسخ"
     },
     "about_application_page": {
@@ -537,7 +533,7 @@
         "card_title": "تخزين الخادم",
         "status_error": "مساحة القرص قليلة",
         "disk_usage": "{} تم استخدامه",
-        "disk_total": "{} المجموع. {}",
+        "disk_total": "{sizeTotal} المجموع. {displayName}",
         "mb": "{} ميجا بايت",
         "kb": "{} كيلو بايت",
         "bytes": "بايت",
@@ -557,7 +553,7 @@
         "extending_volume_description": "إن تغيير سعة التخزين سيسمح لك بحفظ المزيد من البيانات من دون القيام بزيادة سعة الخادم نفسه. من الممكن زيادة سعة التخزين لكن لا يمكن تقليصها.",
         "extending_volume_price_info": "السعر شامل للضريبة VAT، ويتم تقديره من خلال تسعير البيانات المعطاة من مزوّد الخادم الخاص بك. سيتم إعادة تشغيل الخادم بعد تغيير سعة التخزين.",
         "extending_volume_provider_waiting": "تم تغيير حجم وحدة التخزين، في انتظار ١٠ ثواني…",
-        "extending_volume_modal_description": "الترقية إلى {} لأجل {} الخطة الشهرية."
+        "extending_volume_modal_description": "الترقية إلى {size} لأجل {price} الخطة الشهرية."
     },
     "video": {
         "login_info": "لا يوجد حساب مطلوب."

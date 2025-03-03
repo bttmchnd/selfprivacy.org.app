@@ -3,8 +3,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/forms/setup/initializing/domain_setup_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/cards/outlined_card.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/cards/outlined_card.dart';
 import 'package:selfprivacy/ui/layouts/responsive_layout_with_infobox.dart';
 
 class DomainPicker extends StatefulWidget {
@@ -126,7 +126,7 @@ class _DomainPickerState extends State<DomainPicker> {
                   child: Text(
                     state.domain,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onBackground,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
@@ -161,7 +161,7 @@ class _DomainPickerState extends State<DomainPicker> {
             BrandButton.filled(
               onPressed: () =>
                   context.read<DomainSetupCubit>().saveDomain(state.domain),
-              text: 'initializing.save_domain'.tr(),
+              title: 'initializing.save_domain'.tr(),
             ),
           ],
         ],

@@ -3,9 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:selfprivacy/logic/bloc/backups/backups_bloc.dart';
 import 'package:selfprivacy/logic/bloc/connection_status_bloc.dart';
 import 'package:selfprivacy/logic/bloc/devices/devices_bloc.dart';
+import 'package:selfprivacy/logic/bloc/outdated_server_checker/outdated_server_checker_bloc.dart';
 import 'package:selfprivacy/logic/bloc/recovery_key/recovery_key_bloc.dart';
 import 'package:selfprivacy/logic/bloc/server_jobs/server_jobs_bloc.dart';
+import 'package:selfprivacy/logic/bloc/server_logs/server_logs_bloc.dart';
 import 'package:selfprivacy/logic/bloc/services/services_bloc.dart';
+import 'package:selfprivacy/logic/bloc/tokens/tokens_bloc.dart';
 import 'package:selfprivacy/logic/bloc/users/users_bloc.dart';
 import 'package:selfprivacy/logic/bloc/volumes/volumes_bloc.dart';
 import 'package:selfprivacy/logic/cubit/client_jobs/client_jobs_cubit.dart';
@@ -36,6 +39,9 @@ class BlocAndProviderConfigState extends State<BlocAndProviderConfig> {
   late final ConnectionStatusBloc connectionStatusBloc;
   late final ServerDetailsCubit serverDetailsCubit;
   late final VolumesBloc volumesBloc;
+  late final ServerLogsBloc serverLogsBloc;
+  late final OutdatedServerCheckerBloc outdatedServerCheckerBloc;
+  late final TokensBloc tokensBloc;
 
   @override
   void initState() {
@@ -52,6 +58,9 @@ class BlocAndProviderConfigState extends State<BlocAndProviderConfig> {
     connectionStatusBloc = ConnectionStatusBloc();
     serverDetailsCubit = ServerDetailsCubit();
     volumesBloc = VolumesBloc();
+    serverLogsBloc = ServerLogsBloc();
+    outdatedServerCheckerBloc = OutdatedServerCheckerBloc();
+    tokensBloc = TokensBloc();
   }
 
   @override
@@ -93,6 +102,15 @@ class BlocAndProviderConfigState extends State<BlocAndProviderConfig> {
           BlocProvider(create: (final _) => volumesBloc),
           BlocProvider(
             create: (final _) => JobsCubit(),
+          ),
+          BlocProvider(
+            create: (final _) => serverLogsBloc,
+          ),
+          BlocProvider(
+            create: (final _) => outdatedServerCheckerBloc,
+          ),
+          BlocProvider(
+            create: (final _) => tokensBloc,
           ),
         ],
         child: widget.child,

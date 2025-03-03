@@ -130,6 +130,29 @@ enum BackupReason {
   PRE_RESTORE
 }
 
+type BoolConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: Boolean!
+  defaultValue: Boolean!
+}
+
+interface ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+}
+
+type CpuMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringValuesResult!
+}
+
 """Date with time (isoformat)"""
 scalar DateTime
 
@@ -138,6 +161,13 @@ type DeviceApiTokenMutationReturn implements MutationReturnInterface {
   message: String!
   code: Int!
   token: String
+}
+
+type DiskMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringMetricsResult!
 }
 
 enum DnsProvider {
@@ -153,6 +183,16 @@ type DnsRecord {
   ttl: Int!
   priority: Int
   displayName: String!
+}
+
+type EnumConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: String!
+  defaultValue: String!
+  options: [String!]!
 }
 
 type GenericBackupConfigReturn implements MutationReturnInterface {
@@ -183,6 +223,11 @@ input InitializeRepositoryInput {
   password: String!
 }
 
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
+
 type Job {
   getJobs: [ApiJob!]!
   getJob(jobId: String!): ApiJob
@@ -192,6 +237,33 @@ type JobMutations {
   removeJob(jobId: String!): GenericMutationReturn!
 }
 
+type LogEntry {
+  message: String!
+  timestamp: DateTime!
+  priority: Int
+  systemdUnit: String
+  systemdSlice: String
+  cursor: String!
+}
+
+type Logs {
+  paginated(limit: Int! = 20, upCursor: String = null, downCursor: String = null, filterBySlice: String = null, filterByUnit: String = null): PaginatedEntries!
+}
+
+type LogsPageMeta {
+  upCursor: String
+  downCursor: String
+}
+
+type MemoryMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringValuesResult!
+  averageUsageByService: MonitoringMetricsResult!
+  maxUsageByService: MonitoringMetricsResult!
+}
+
 input MigrateToBindsInput {
   emailBlockDevice: String!
   bitwardenBlockDevice: String!
@@ -199,6 +271,39 @@ input MigrateToBindsInput {
   nextcloudBlockDevice: String!
   pleromaBlockDevice: String!
 }
+
+type Monitoring {
+  cpuUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): CpuMonitoring!
+  memoryUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): MemoryMonitoring!
+  diskUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): DiskMonitoring!
+  networkUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): NetworkMonitoring!
+}
+
+type MonitoringMetric {
+  metricId: String!
+  values: [MonitoringValue!]!
+}
+
+type MonitoringMetrics {
+  metrics: [MonitoringMetric!]!
+}
+
+union MonitoringMetricsResult = MonitoringMetrics | MonitoringQueryError
+
+type MonitoringQueryError {
+  error: String!
+}
+
+type MonitoringValue {
+  timestamp: DateTime!
+  value: String!
+}
+
+type MonitoringValues {
+  values: [MonitoringValue!]!
+}
+
+union MonitoringValuesResult = MonitoringValues | MonitoringQueryError
 
 input MoveServiceInput {
   serviceId: String!
@@ -252,14 +357,31 @@ interface MutationReturnInterface {
   code: Int!
 }
 
+type NetworkMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringMetricsResult!
+}
+
+type PaginatedEntries {
+  """Metadata to aid in pagination."""
+  pageMeta: LogsPageMeta!
+
+  """The list of log entries."""
+  entries: [LogEntry!]!
+}
+
 type Query {
   api: Api!
   system: System!
+  logs: Logs!
   users: Users!
   storage: Storage!
   jobs: Job!
   services: Services!
   backup: Backup!
+  monitoring: Monitoring!
 }
 
 input RecoveryKeyLimitsInput {
@@ -288,6 +410,7 @@ type SSHSettingsMutationReturn implements MutationReturnInterface {
 enum ServerProvider {
   HETZNER
   DIGITALOCEAN
+  OTHER
 }
 
 type Service {
@@ -298,12 +421,14 @@ type Service {
   isMovable: Boolean!
   isRequired: Boolean!
   isEnabled: Boolean!
+  isInstalled: Boolean!
   canBeBackedUp: Boolean!
   backupDescription: String!
   status: ServiceStatusEnum!
   url: String
   dnsRecords: [DnsRecord!]
   storageUsage: ServiceStorageUsage!
+  configuration: [ConfigItem!]
   backupSnapshots: [SnapshotInfo!]
 }
 
@@ -349,7 +474,13 @@ type ServicesMutations {
   stopService(serviceId: String!): ServiceMutationReturn!
   startService(serviceId: String!): ServiceMutationReturn!
   restartService(serviceId: String!): ServiceMutationReturn!
+  setServiceConfiguration(input: SetServiceConfigurationInput!): ServiceMutationReturn!
   moveService(input: MoveServiceInput!): ServiceJobMutationReturn!
+}
+
+input SetServiceConfigurationInput {
+  serviceId: String!
+  configuration: JSON!
 }
 
 enum Severity {
@@ -407,8 +538,20 @@ type StorageVolume {
   usages: [StorageUsageInterface!]!
 }
 
+type StringConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: String!
+  defaultValue: String!
+  regex: String
+}
+
 type Subscription {
-  count(target: Int! = 100): Int!
+  jobUpdates: [ApiJob!]!
+  count: Int!
+  logEntries: LogEntry!
 }
 
 type System {

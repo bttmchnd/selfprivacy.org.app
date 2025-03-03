@@ -7,6 +7,7 @@ steps:
     commands:
       - ln -s /var/lib/drone-runner-exec/.local $HOME/.local
       - ln -s /var/lib/drone-runner-exec/fdroid $HOME/fdroid
+      - ln -s /var/lib/drone-runner-exec/.config $HOME/.config
 
   - name: Run Tests
     commands:
@@ -64,6 +65,7 @@ steps:
     commands:
       - ln -s /var/lib/drone-runner-exec/.local $HOME/.local
       - ln -s /var/lib/drone-runner-exec/fdroid $HOME/fdroid
+      - ln -s /var/lib/drone-runner-exec/.config $HOME/.config
       - if podman volume exists release; then podman volume rm -f release; podman volume create release; else podman volume create release; fi
       - git config user.email "builder@selfprivacy.org"
       - git config user.name "Builder"
@@ -160,6 +162,10 @@ steps:
       - git add -v *.AppImage *.AppImage.zsync *.flatpak *.apk *.apk.idsig *.aab *.tar.zstd
       - git commit -m Release
       - git archive --format=tar HEAD | podman volume import release -
+    when:
+      status:
+        - failure
+        - success
 
 trigger:
   event:
@@ -178,6 +184,7 @@ steps:
   - name: Prepare
     commands:
       - ln -s /var/lib/drone-runner-exec/.local $HOME/.local
+      - ln -s /var/lib/drone-runner-exec/.config $HOME/.config
       - podman unshare podman volume mount release
 
   - name: Deploy Artifacts to Gitea

@@ -1,20 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/models/console_log.dart';
+import 'package:selfprivacy/utils/app_logger.dart';
 
 abstract class RestApiMap {
+  static final log = const AppLogger(name: 'rest_api_map').log;
+
   Future<Dio> getClient({final BaseOptions? customOptions}) async {
     final Dio dio = Dio(customOptions ?? (await options));
-    if (hasLogger) {
-      dio.interceptors.add(PrettyDioLogger());
-    }
     dio.interceptors.add(ConsoleInterceptor());
     dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -28,14 +26,13 @@ abstract class RestApiMap {
 
     dio.interceptors.add(
       InterceptorsWrapper(
-        onError: (final DioException e, final ErrorInterceptorHandler handler) {
-          print(e.requestOptions.path);
-          print(e.requestOptions.data);
+        onError: (
+          final DioException exception,
+          final ErrorInterceptorHandler handler,
+        ) {
+          log('got dio exception:', error: exception);
 
-          print(e.message);
-          print(e.response);
-
-          return handler.next(e);
+          return handler.next(exception);
         },
       ),
     );
@@ -103,14 +100,20 @@ class ConsoleInterceptor extends InterceptorsWrapper {
     final ErrorInterceptorHandler handler,
   ) async {
     final Response? response = err.response;
-    log(err.toString());
+
+    String responseEncoded = '';
+    try {
+      responseEncoded = jsonEncode(response);
+    } catch (e) {
+      responseEncoded = response?.statusMessage ?? responseEncoded;
+    }
 
     addConsoleLog(
       ManualConsoleLog.warning(
         customTitle: 'RestAPI error',
         content: '"uri": "${response?.realUri}",\n'
             '"status_code": ${response?.statusCode},\n'
-            '"response": ${jsonEncode(response)}',
+            '"response": $responseEncoded',
       ),
     );
     return super.onError(err, handler);

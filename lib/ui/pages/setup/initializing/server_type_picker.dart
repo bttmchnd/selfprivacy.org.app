@@ -6,9 +6,9 @@ import 'package:selfprivacy/logic/cubit/server_installation/server_installation_
 import 'package:selfprivacy/logic/models/price.dart';
 import 'package:selfprivacy/logic/models/server_provider_location.dart';
 import 'package:selfprivacy/logic/models/server_type.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/info_box/info_box.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
 import 'package:selfprivacy/ui/layouts/responsive_layout_with_infobox.dart';
+import 'package:selfprivacy/ui/molecules/info_box/info_box.dart';
 import 'package:selfprivacy/utils/ui_helpers.dart';
 
 class ServerTypePicker extends StatefulWidget {
@@ -172,7 +172,7 @@ class SelectTypePage extends StatelessWidget {
     final Future<List<ServerType>> serverTypes =
         serverInstallationCubit.fetchAvailableTypesByLocation(location);
     final Future<AdditionalPricing?> prices =
-        serverInstallationCubit.fetchAvailableAdditionalPricing();
+        serverInstallationCubit.fetchAvailableAdditionalPricing(location);
     return FutureBuilder(
       future: Future.wait([
         serverTypes,
@@ -211,11 +211,11 @@ class SelectTypePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                BrandButton.rised(
+                BrandButton.filled(
                   onPressed: () {
                     backToLocationPickingCallback();
                   },
-                  text: 'initializing.back_to_locations'.tr(),
+                  title: 'initializing.back_to_locations'.tr(),
                 ),
               ],
             );
@@ -247,11 +247,12 @@ class SelectTypePage extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: double.infinity,
-                        child: InkWell(
-                          onTap: () {
-                            serverInstallationCubit.setServerType(type);
-                          },
-                          child: Card(
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () {
+                              serverInstallationCubit.setServerType(type);
+                            },
                             child: Padding(
                               padding: const EdgeInsets.all(16.0),
                               child: Column(

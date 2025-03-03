@@ -13,13 +13,13 @@ import 'package:selfprivacy/logic/cubit/forms/user/ssh_form_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/support_system/support_system_cubit.dart';
 import 'package:selfprivacy/logic/providers/providers_controller.dart';
-import 'package:selfprivacy/ui/components/brand_timer/brand_timer.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/buttons/outlined_button.dart';
-import 'package:selfprivacy/ui/components/drawers/progress_drawer.dart';
-import 'package:selfprivacy/ui/components/drawers/support_drawer.dart';
-import 'package:selfprivacy/ui/components/progress_bar/progress_bar.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/buttons/outlined_button.dart';
+import 'package:selfprivacy/ui/atoms/progress_indicators/progress_bar.dart';
+import 'package:selfprivacy/ui/atoms/timer/brand_timer.dart';
 import 'package:selfprivacy/ui/layouts/responsive_layout_with_infobox.dart';
+import 'package:selfprivacy/ui/organisms/drawers/progress_drawer.dart';
+import 'package:selfprivacy/ui/organisms/drawers/support_drawer.dart';
 import 'package:selfprivacy/ui/pages/setup/initializing/broken_domain_outlined_card.dart';
 import 'package:selfprivacy/ui/pages/setup/initializing/dns_provider_picker.dart';
 import 'package:selfprivacy/ui/pages/setup/initializing/domain_picker.dart';
@@ -102,17 +102,8 @@ class InitializingPage extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       child: ProgressBar(
-                        steps: const [
-                          'Hosting',
-                          'Server Type',
-                          'DNS Provider',
-                          'Backblaze',
-                          'Domain',
-                          'User',
-                          'Server',
-                          'Installation',
-                        ],
-                        activeIndex: cubit.state.porgressBar,
+                        steps: 8,
+                        activeIndex: cubit.state.progressBar,
                       ),
                     ),
                   ),
@@ -136,7 +127,7 @@ class InitializingPage extends StatelessWidget {
                           Container(
                             alignment: Alignment.center,
                             child: BrandButton.filled(
-                              text: 'basis.connect_to_existing'.tr(),
+                              title: 'basis.connect_to_existing'.tr(),
                               onPressed: () {
                                 context.router.replace(const RecoveryRoute());
                               },
@@ -272,7 +263,11 @@ class InitializingPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${'initializing.connect_to_server_provider'.tr()}Backblaze',
+                    'initializing.connect_to_server_provider'.tr(
+                      namedArgs: {
+                        'provider': 'Backblaze',
+                      },
+                    ),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ],
@@ -300,11 +295,11 @@ class InitializingPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  BrandButton.rised(
+                  BrandButton.filled(
                     onPressed: formCubitState.isSubmitting
                         ? null
                         : () => context.read<BackblazeFormCubit>().trySubmit(),
-                    text: 'basis.connect'.tr(),
+                    title: 'basis.connect'.tr(),
                   ),
                   const SizedBox(height: 10),
                   BrandButton.text(
@@ -412,7 +407,7 @@ class InitializingPage extends StatelessWidget {
                     onPressed: formCubitState.isSubmitting
                         ? null
                         : () => context.read<RootUserFormCubit>().trySubmit(),
-                    text: 'basis.connect'.tr(),
+                    title: 'basis.connect'.tr(),
                   ),
                 ],
               ),
@@ -449,7 +444,7 @@ class InitializingPage extends StatelessWidget {
               onPressed: isLoading
                   ? null
                   : appConfigCubit.createServerAndSetDnsRecords,
-              text: isLoading
+              title: isLoading
                   ? 'basis.loading'.tr()
                   : 'initializing.create_server'.tr(),
             ),
@@ -511,7 +506,12 @@ class InitializingPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'initializing.checks'.tr(args: [doneCount.toString(), '4']),
+                'initializing.checks'.tr(
+                  namedArgs: {
+                    'done': doneCount.toString(),
+                    'total': '4',
+                  },
+                ),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
@@ -615,13 +615,13 @@ class AddSshKey extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 30),
-                        BrandButton.rised(
+                        BrandButton.filled(
                           onPressed: formCubitState.isSubmitting
                               ? null
                               : () => context
                                   .read<JoblessSshFormCubit>()
                                   .trySubmit(),
-                          text: 'ssh.create'.tr(),
+                          title: 'ssh.create'.tr(),
                         ),
                         const SizedBox(height: 30),
                       ],

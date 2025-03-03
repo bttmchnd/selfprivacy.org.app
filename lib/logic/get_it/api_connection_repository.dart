@@ -6,6 +6,7 @@ import 'package:pub_semver/pub_semver.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/config/hive_config.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
+import 'package:selfprivacy/logic/get_it/resources_model.dart';
 import 'package:selfprivacy/logic/models/auto_upgrade_settings.dart';
 import 'package:selfprivacy/logic/models/backup.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
@@ -42,6 +43,9 @@ class ApiConnectionRepository {
   ConnectionStatus get currentConnectionStatus => connectionStatus;
 
   Timer? _timer;
+
+  StreamSubscription<List<ServerJob>>? _serverJobsStreamSubscription;
+  DateTime? _jobsStreamDisconnectTime;
 
   Future<void> removeServerJob(final String uid) async {
     await api.removeApiJob(uid);
@@ -239,6 +243,30 @@ class ApiConnectionRepository {
     }
   }
 
+  Future<(bool, String)> setServiceConfiguration(
+    final String serviceId,
+    final Map<String, dynamic> settings,
+  ) async {
+    final GenericResult result =
+        await api.setServiceConfiguration(serviceId, settings);
+    _apiData.services.invalidate();
+    if (result.success) {
+      return (true, result.message ?? 'basis.done'.tr());
+    } else {
+      return (false, result.message ?? 'jobs.generic_error'.tr());
+    }
+  }
+
+  Future<(bool, String)> refreshDeviceToken() async {
+    final GenericResult<String> result = await api.refreshDeviceApiToken();
+    _apiData.devices.invalidate();
+    if (result.success) {
+      return (true, result.data);
+    } else {
+      return (false, result.message ?? 'jobs.generic_error'.tr());
+    }
+  }
+
   void dispose() {
     _dataStream.close();
     _connectionStatusStream.close();
@@ -246,14 +274,12 @@ class ApiConnectionRepository {
   }
 
   ServerHostingDetails? get serverDetails =>
-      getIt<ApiConfigModel>().serverDetails;
-  ServerDomain? get serverDomain => getIt<ApiConfigModel>().serverDomain;
+      getIt<ResourcesModel>().serverDetails;
+  ServerDomain? get serverDomain => getIt<ResourcesModel>().serverDomain;
 
   void init() async {
-    final serverDetails = getIt<ApiConfigModel>().serverDetails;
-    final hasFinalChecked =
-        box.get(BNames.hasFinalChecked, defaultValue: false);
-    if (serverDetails == null || !hasFinalChecked) {
+    final serverDetails = getIt<ResourcesModel>().serverDetails;
+    if (serverDetails == null) {
       return;
     }
     connectionStatus = ConnectionStatus.reconnecting;
@@ -274,6 +300,17 @@ class ApiConnectionRepository {
     connectionStatus = ConnectionStatus.connected;
     _connectionStatusStream.add(connectionStatus);
 
+    if (VersionConstraint.parse(wsJobsUpdatesSupportedVersion)
+        .allows(Version.parse(apiVersion))) {
+      _serverJobsStreamSubscription = api
+          .getServerJobsStream(onConnectionLost: _handleWebsocketDisconnect)
+          .listen((final List<ServerJob> jobs) {
+        _apiData.serverJobs.data = jobs;
+        _dataStream.add(_apiData);
+        _jobsStreamDisconnectTime = null;
+      });
+    }
+
     // Use timer to periodically check for new jobs
     _timer = Timer.periodic(
       const Duration(seconds: 10),
@@ -281,28 +318,57 @@ class ApiConnectionRepository {
     );
   }
 
+  void clear() async {
+    connectionStatus = ConnectionStatus.nonexistent;
+    _connectionStatusStream.add(connectionStatus);
+    _timer?.cancel();
+    await _serverJobsStreamSubscription?.cancel();
+  }
+
+  static const String wsJobsUpdatesSupportedVersion = '>=3.3.0';
+
+  bool _isForceServerJobsRefetchRequired() {
+    if (_serverJobsStreamSubscription == null) {
+      return true;
+    }
+    return _apiData.serverJobs.data == null ||
+        (_jobsStreamDisconnectTime != null &&
+            DateTime.now().difference(_jobsStreamDisconnectTime!) <
+                const Duration(seconds: 120));
+  }
+
+  Future<Duration?>? _handleWebsocketDisconnect(
+    final int? code,
+    final String? reason,
+  ) {
+    _jobsStreamDisconnectTime = DateTime.now();
+    return null;
+  }
+
   Future<void> _refetchEverything(final Version version) async {
-    await _apiData.serverJobs
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.backups
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.backupConfig
-        .refetchData(version, () => _dataStream.add(_apiData));
+    if (_isForceServerJobsRefetchRequired()) {
+      await _apiData.serverJobs
+          .refetchData(version, () => _dataStream.add(_apiData));
+    }
     await _apiData.services
         .refetchData(version, () => _dataStream.add(_apiData));
+    await _apiData.users.refetchData(version, () => _dataStream.add(_apiData));
     await _apiData.volumes
+        .refetchData(version, () => _dataStream.add(_apiData));
+    await _apiData.settings
         .refetchData(version, () => _dataStream.add(_apiData));
     await _apiData.recoveryKeyStatus
         .refetchData(version, () => _dataStream.add(_apiData));
     await _apiData.devices
         .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.users.refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.settings
+    await _apiData.backupConfig
+        .refetchData(version, () => _dataStream.add(_apiData));
+    await _apiData.backups
         .refetchData(version, () => _dataStream.add(_apiData));
   }
 
   Future<void> reload(final Timer? timer) async {
-    final serverDetails = getIt<ApiConfigModel>().serverDetails;
+    final serverDetails = getIt<ResourcesModel>().serverDetails;
     if (serverDetails == null) {
       return;
     }

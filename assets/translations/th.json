@@ -64,8 +64,7 @@
         "input_label": "กุญแจสาธารณะของ ED25519 หรือ RSA"
     },
     "console_page": {
-        "title": "คอนโซล",
-        "waiting": "กำลังรอการเริ่มตั้น…"
+        "title": "คอนโซล"
     },
     "domain": {
         "services_subtitle": "ระเบียน A จำเป็นสำหรับแต่ละเซิร์ฟเวอร์",
@@ -149,7 +148,7 @@
         "status_error": "พื้นที่ว่างดิสก์ต่ำ",
         "disk_usage": "{} ใช้แล้ว",
         "extending_volume_title": "กำลังขยายความจุ",
-        "disk_total": "{} ทั้งหมด {}",
+        "disk_total": "{sizeTotal} ทั้งหมด {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -226,7 +225,7 @@
         "select_provider_payment_text_hetzner": "บัตรเครดิต, SWIFT, SEPA, PayPal",
         "select_provider_payment_text_do": "บัตรเครดิต, Google Pay PayPal",
         "select_provider_site_button": "เยี่ยมชมเว็บไซต์",
-        "connect_to_server_provider": "เข้าสู่ระบบใน ",
+        "connect_to_server_provider": "เข้าสู่ระบบใน {provider}",
         "connect_to_server_provider_text": "ด้วยโทเค็น API SelfPrivacy จะสามารถเช่าเครื่องและตั้งค่าเซิร์ฟเวอร์ของคุณได้",
         "how": "วิธีรับโทเค็น API",
         "provider_bad_key_error": "คีย์ API ของผู้ให้บริการไม่ถูกต้อง"

@@ -22,6 +22,22 @@ mixin JobsApi on GraphQLApiMap {
     return jobsList;
   }
 
+  Stream<List<ServerJob>> getServerJobsStream({
+    final Future<Duration?>? Function(int?, String?)? onConnectionLost,
+  }) async* {
+    final GraphQLClient client = await getSubscriptionClient(
+      onConnectionLost: onConnectionLost,
+    );
+    final subscription = client.subscribe$JobUpdates();
+    await for (final response in subscription) {
+      final jobsList = response.parsedData?.jobUpdates
+              .map<ServerJob>((final job) => ServerJob.fromGraphQL(job))
+              .toList() ??
+          [];
+      yield jobsList;
+    }
+  }
+
   Future<GenericResult<bool>> removeApiJob(final String uid) async {
     try {
       final GraphQLClient client = await getClient();

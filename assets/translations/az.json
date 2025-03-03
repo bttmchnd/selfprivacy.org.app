@@ -43,7 +43,6 @@
     },
     "console_page": {
         "title": "Konsol",
-        "waiting": "Başlama gözlənilir…",
         "copy": "Kopyalayın"
     },
     "about_application_page": {
@@ -61,8 +60,6 @@
         "dangerous_settings": "Təhlükəli Parametrlər",
         "reset_config_title": "Tətbiq Sıfırlayın",
         "reset_config_description": "API və Super İstifadəçi Açarlarını sıfırlayın."
-        
-        
     },
     "ssh": {
         "title": "SSH açarları",
@@ -155,7 +152,7 @@
         "status_ok": "Heç bir disk problemi tapılmadı",
         "status_error": "Disk sahəsi tükənir",
         "disk_usage": "{} istifadə olunur",
-        "disk_total": "{} ümumi · {}",
+        "disk_total": "{sizeTotal} ümumi · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -240,7 +237,7 @@
         "select_provider_payment_text_do": "Bank kartları, Google Pay, PayPal",
         "select_provider_email_notice": "Yeni müştərilər üçün e-poçt hostinqi mövcud deyil. İlk ödənişdən sonra onu açmaq mümkün olacaq.",
         "select_provider_site_button": "Saytı ziyarət edin",
-        "connect_to_server_provider": "Giriş ",
+        "connect_to_server_provider": "Giriş {provider}",
         "how": "API Tokenini necə əldə etmək olar",
         "provider_bad_key_error": "Provayder API açarı yanlışdır",
         "could_not_connect": "Provayderə qoşulmaq alınmadı.",
@@ -263,14 +260,13 @@
         "save_domain": "Domeni yadda saxla",
         "final": "Son addım",
         "create_server": "Server yaradın",
-        "what": "Bunun mənası nədi?",
         "server_started": "Server işləyir. İndi yoxlanılacaq və yenidən işə salınacaq…",
         "server_created": "Server yaradıldı. DNS ünvanları yoxlanılır və server işə salınır…",
         "until_the_next_check": "Növbəti yoxlamaya qədər: ",
         "check": "Yoxlanış",
         "create_master_account": "Əsas hesab yaradın",
         "enter_username_and_password": "İstifadəçi adı və mürəkkəb parol daxil edin",
-        "checks": "Yoxlamalar aparıldı:. \n{} / {}",
+        "checks": "Yoxlamalar aparıldı:. \n{done} / {total}",
         "steps": {
             "hosting": "Hostinq",
             "server_type": "Server növü",
@@ -367,7 +363,6 @@
         "key_creation_date": "Yaradılıb {}",
         "key_replace_button": "Yeni açar yaradın",
         "key_receiving_info": "Bu açar artıq göstərilməyəcək, lakin siz onu yenisi ilə əvəz edə bilərsiniz.",
-        "key_receiving_done": "Hazır!",
         "generation_error": "Açar yaratmaq alınmadı. {}"
     },
     "modals": {
@@ -381,7 +376,6 @@
         "are_you_sure": "Sən əminsən?",
         "purge_all_keys": "Bütün avtorizasiya açarları silinsin?",
         "purge_all_keys_confirm": "Bəli, bütün düymələri silin",
-        "delete_server_volume": "Server və yaddaş silinsin?",
         "reboot": "Yenidən yükləyin",
         "yes": "Bəli",
         "no": "Yox"

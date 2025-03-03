@@ -20,9 +20,13 @@ sealed class BackupsState extends Equatable {
 
   List<Backup> serviceBackups(final String serviceId) => [];
 
+  Duration? timeSinceLastBackup() => null;
+
   Duration? get autobackupPeriod => null;
 
   AutobackupQuotas? get autobackupQuotas => null;
+
+  String? get encryptionKey => null;
 
   BackupsState copyWith({required final BackblazeBucket backblazeBucket});
 }
@@ -115,10 +119,24 @@ class BackupsInitialized extends BackupsState {
   AutobackupQuotas? get autobackupQuotas => _backupConfig?.autobackupQuotas;
 
   @override
+  String? get encryptionKey => _backupConfig?.encryptionKey;
+
+  @override
   Duration? get autobackupPeriod =>
       _backupConfig?.autobackupPeriod?.inMinutes == 0
           ? null
           : _backupConfig?.autobackupPeriod;
+
+  @override
+  Duration? timeSinceLastBackup() {
+    if (backups.isEmpty) {
+      return null;
+    }
+    final timeNow = DateTime.now();
+    final timeLastBackup = backups.first.time;
+    final delta = timeNow.difference(timeLastBackup);
+    return Duration(seconds: delta.inSeconds);
+  }
 
   @override
   @Deprecated('Infer the initializations status from state')

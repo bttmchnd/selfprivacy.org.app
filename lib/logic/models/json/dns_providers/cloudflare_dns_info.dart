@@ -38,11 +38,12 @@ class CloudflareDnsRecord {
   CloudflareDnsRecord({
     required this.type,
     required this.name,
-    required this.content,
-    required this.zoneName,
+    this.content,
+    this.data,
     this.ttl = 3600,
     this.priority = 10,
     this.id,
+    this.comment = 'Created by SelfPrivacy app',
   });
 
   factory CloudflareDnsRecord.fromDnsRecord(
@@ -74,11 +75,8 @@ class CloudflareDnsRecord {
   /// Example: A valid IPv4 address "198.51.100.4"
   final String? content;
 
-  /// The domain of the record.
-  ///
-  /// Example: example.com
-  @JsonKey(name: 'zone_name')
-  final String zoneName;
+  /// Some record types require data object instead of the content.
+  final Map<String, dynamic>? data;
 
   /// Time To Live (TTL) of the DNS record in seconds. Setting to 1 means 'automatic'.
   ///
@@ -89,6 +87,9 @@ class CloudflareDnsRecord {
   ///
   /// `>= 0 <= 65535`
   final int priority;
+
+  /// Comments or notes about the DNS record. This field has no effect on DNS responses.
+  final String comment;
 
   static CloudflareDnsRecord fromJson(final Map<String, dynamic> json) =>
       _$CloudflareDnsRecordFromJson(json);

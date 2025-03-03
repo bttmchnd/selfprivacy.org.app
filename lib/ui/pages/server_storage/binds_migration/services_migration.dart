@@ -6,12 +6,12 @@ import 'package:selfprivacy/logic/bloc/services/services_bloc.dart';
 import 'package:selfprivacy/logic/models/disk_size.dart';
 import 'package:selfprivacy/logic/models/disk_status.dart';
 import 'package:selfprivacy/logic/models/service.dart';
-import 'package:selfprivacy/ui/components/brand_header/brand_header.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/info_box/info_box.dart';
-import 'package:selfprivacy/ui/components/jobs_content/jobs_content.dart';
-import 'package:selfprivacy/ui/components/storage_list_items/server_storage_list_item.dart';
-import 'package:selfprivacy/ui/components/storage_list_items/service_migration_list_item.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/molecules/info_box/info_box.dart';
+import 'package:selfprivacy/ui/organisms/headers/brand_header.dart';
+import 'package:selfprivacy/ui/organisms/storage_list_items/server_storage_list_item.dart';
+import 'package:selfprivacy/ui/organisms/storage_list_items/service_migration_list_item.dart';
+import 'package:selfprivacy/utils/show_jobs_modal.dart';
 
 @RoutePage()
 class ServicesMigrationPage extends StatefulWidget {
@@ -105,112 +105,97 @@ class _ServicesMigrationPageState extends State<ServicesMigrationPage> {
           listItemHeight * widget.diskStatus.diskVolumes.length +
           headerVerticalPadding * widget.diskStatus.diskVolumes.length,
     );
-    return SafeArea(
-      child: Scaffold(
-        appBar: PreferredSize(
-          preferredSize: appBarHeight,
-          child: Column(
-            children: [
-              BrandHeader(
-                title: 'storage.data_migration_title'.tr(),
-                hasBackButton: true,
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: appBarHeight,
+        child: Column(
+          children: [
+            BrandHeader(
+              title: 'storage.data_migration_title'.tr(),
+              hasBackButton: true,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: headerVerticalPadding,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: headerVerticalPadding,
-                ),
-                child: Column(
-                  children: [
-                    ...widget.diskStatus.diskVolumes.map(
-                      (final volume) => Column(
-                        children: [
-                          ServerStorageListItem(
-                            volume: recalculatedDiskUsages(
-                              volume,
-                              widget.services,
-                            ),
-                            dense: true,
-                          ),
-                          const SizedBox(height: headerVerticalPadding),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 0),
-            ],
-          ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: <Widget>[
-            if (widget.services.isEmpty)
-              const Center(child: CircularProgressIndicator.adaptive()),
-            ...widget.services.map(
-              (final service) => Column(
+              child: Column(
                 children: [
-                  const SizedBox(height: 8),
-                  ServiceMigrationListItem(
-                    service: service,
-                    diskStatus: widget.diskStatus,
-                    selectedVolume: serviceToDisk[service.id]!,
-                    onChange: onChange,
+                  ...widget.diskStatus.diskVolumes.map(
+                    (final volume) => Column(
+                      children: [
+                        ServerStorageListItem(
+                          volume: recalculatedDiskUsages(
+                            volume,
+                            widget.services,
+                          ),
+                          dense: true,
+                        ),
+                        const SizedBox(height: headerVerticalPadding),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  const Divider(),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: InfoBox(
-                text: 'storage.data_migration_notice'.tr(),
-                isWarning: true,
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (widget.isMigration || (!widget.isMigration && isVolumePicked))
-              BrandButton.filled(
-                child: Text('storage.start_migration_button'.tr()),
-                onPressed: () {
-                  if (widget.isMigration) {
-                    context.read<ServerJobsBloc>().migrateToBinds(
-                          serviceToDisk,
-                        );
-                  } else {
-                    for (final service in widget.services) {
-                      if (serviceToDisk[service.id] != null) {
-                        context.read<ServicesBloc>().add(
-                              ServiceMove(
-                                service,
-                                serviceToDisk[service.id]!,
-                              ),
-                            );
-                      }
-                    }
-                  }
-                  context.router.popUntilRoot();
-                  showModalBottomSheet(
-                    context: context,
-                    useRootNavigator: true,
-                    isScrollControlled: true,
-                    builder: (final BuildContext context) =>
-                        DraggableScrollableSheet(
-                      expand: false,
-                      maxChildSize: 0.9,
-                      minChildSize: 0.4,
-                      initialChildSize: 0.6,
-                      builder: (final context, final scrollController) =>
-                          JobsContent(controller: scrollController),
-                    ),
-                  );
-                },
-              ),
-            const SizedBox(height: 32),
+            const Divider(height: 0),
           ],
         ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16.0),
+        children: <Widget>[
+          if (widget.services.isEmpty)
+            const Center(child: CircularProgressIndicator.adaptive()),
+          ...widget.services.map(
+            (final service) => Column(
+              children: [
+                const SizedBox(height: 8),
+                ServiceMigrationListItem(
+                  service: service,
+                  diskStatus: widget.diskStatus,
+                  selectedVolume: serviceToDisk[service.id]!,
+                  onChange: onChange,
+                ),
+                const SizedBox(height: 4),
+                const Divider(),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: InfoBox(
+              text: 'storage.data_migration_notice'.tr(),
+              isWarning: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (widget.isMigration || (!widget.isMigration && isVolumePicked))
+            BrandButton.filled(
+              child: Text('storage.start_migration_button'.tr()),
+              onPressed: () {
+                if (widget.isMigration) {
+                  context.read<ServerJobsBloc>().migrateToBinds(
+                        serviceToDisk,
+                      );
+                } else {
+                  for (final service in widget.services) {
+                    if (serviceToDisk[service.id] != null) {
+                      context.read<ServicesBloc>().add(
+                            ServiceMove(
+                              service,
+                              serviceToDisk[service.id]!,
+                            ),
+                          );
+                    }
+                  }
+                }
+                context.router.popUntilRoot();
+                showModalJobsSheet(context: context);
+              },
+            ),
+          const SizedBox(height: 32),
+        ],
       ),
     );
   }

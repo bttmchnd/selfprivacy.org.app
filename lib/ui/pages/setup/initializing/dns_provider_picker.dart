@@ -6,9 +6,9 @@ import 'package:selfprivacy/logic/cubit/forms/setup/initializing/dns_provider_fo
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/support_system/support_system_cubit.dart';
 import 'package:selfprivacy/logic/models/hive/server_domain.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/buttons/outlined_button.dart';
-import 'package:selfprivacy/ui/components/cards/outlined_card.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/buttons/outlined_button.dart';
+import 'package:selfprivacy/ui/atoms/cards/outlined_card.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class DnsProviderPicker extends StatefulWidget {
@@ -110,15 +110,14 @@ class ProviderInputDataPage extends StatelessWidget {
           CubitFormTextField(
             autofocus: true,
             formFieldCubit: providerCubit.apiKey,
-            textAlign: TextAlign.center,
-            scrollPadding: const EdgeInsets.only(bottom: 70),
             decoration: const InputDecoration(
+              border: OutlineInputBorder(),
               hintText: 'Provider API Token',
             ),
           ),
           const SizedBox(height: 32),
-          BrandButton.rised(
-            text: 'basis.connect'.tr(),
+          BrandButton.filled(
+            title: 'basis.connect'.tr(),
             onPressed: () => providerCubit.trySubmit(),
           ),
           const SizedBox(height: 10),
@@ -198,8 +197,8 @@ class ProviderSelectionPage extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
-                    BrandButton.rised(
-                      text: 'basis.select'.tr(),
+                    BrandButton.filled(
+                      title: 'basis.select'.tr(),
                       onPressed: () {
                         serverInstallationCubit
                             .setDnsProviderType(DnsProviderType.desec);
@@ -253,8 +252,8 @@ class ProviderSelectionPage extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
-                    BrandButton.rised(
-                      text: 'basis.select'.tr(),
+                    BrandButton.filled(
+                      title: 'basis.select'.tr(),
                       onPressed: () {
                         serverInstallationCubit
                             .setDnsProviderType(DnsProviderType.cloudflare);
@@ -309,8 +308,8 @@ class ProviderSelectionPage extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
-                    BrandButton.rised(
-                      text: 'basis.select'.tr(),
+                    BrandButton.filled(
+                      title: 'basis.select'.tr(),
                       onPressed: () {
                         serverInstallationCubit
                             .setDnsProviderType(DnsProviderType.digitalOcean);

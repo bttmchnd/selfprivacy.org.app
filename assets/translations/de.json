@@ -37,7 +37,10 @@
         "app_name": "SelfPrivacy",
         "copied_to_clipboard": "Zur Zwischenablage kopiert!",
         "please_connect": "Bitte stellen sie eine Verbindung zu ihrem Server, Domain und DNS Betreiber her um zu beginnen!",
-        "network_error": "Netzwerkfehler"
+        "network_error": "Netzwerkfehler",
+        "feature_unsupported_on_api_version": "Diese Funktionalität wird nur von der Serverversion {versionConstraint} unterstützt. Ihr Server hat die Version {currentVersion}.",
+        "server_is_outdated": "Diese SelfPrivacy-Version erfordert die API-Version {versionConstraint}, aber Ihr Server hat die Versionsnummer {currentVersion}. Einige Funktionen fluppen möglicherweise nicht und es können Fehler auftreten. Bitte aktualisieren Sie Ihren Server.",
+        "error": "Fehler"
     },
     "more_page": {
         "configuration_wizard": "Setup-Assistent",
@@ -46,14 +49,30 @@
     },
     "console_page": {
         "title": "Konsole",
-        "waiting": "Warten auf Initialisierung…",
-        "copy": "Kopieren"
+        "copy": "Kopieren",
+        "copy_raw": "Unformatierte Antwort",
+        "history_empty": "Noch keine Daten vorhanden",
+        "error": "Fehler",
+        "rest_api_request": "REST API Anforderung",
+        "graphql_request": "GraphQL Anforderung",
+        "rest_api_response": "REST API Antwort",
+        "graphql_response": "GraphQL Antwort",
+        "operation_name": "Vorgangsname",
+        "context": "Kontext",
+        "operation": "Vorgang",
+        "operation_type": "Vorgangsart",
+        "variables": "Variablen"
     },
     "about_application_page": {
-        "title": "Über",
-        "application_version_text": "Anwendungsversion",
-        "api_version_text": "Server API Version",
-        "privacy_policy": "Datenschutzerklärung"
+        "title": "Über & Support",
+        "application_version_text": "Programmversion",
+        "api_version_text": "Server-API-Version",
+        "privacy_policy": "Datenschutzerklärung",
+        "versions": "Versionen",
+        "links": "Links",
+        "website": "Unsere Webseite",
+        "documentation": "Dokumentation",
+        "open_source_licenses": "Open-Source-Lizenzen"
     },
     "application_settings": {
         "title": "Anwendungseinstellungen",
@@ -202,7 +221,7 @@
         "status_ok": "Die Festplattennutzung ist in Ordnung",
         "status_error": "Geringer Speicherplatz",
         "disk_usage": "{} belegt",
-        "disk_total": "{} insgesamt · {}",
+        "disk_total": "{sizeTotal} insgesamt · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -245,7 +264,6 @@
     },
     "modals": {
         "unexpected_error": "Unerwarteter Fehler beim Platzieren von Seiten des Anbieters.",
-        "delete_server_volume": "Server und Speicher löschen?",
         "dns_removal_error": "DNS-Einträge konnten nicht entfernt werden.",
         "server_deletion_error": "Aktiver Server konnte nicht gelöscht werden.",
         "server_validators_error": "Verfügbare Server konnten nicht abgerufen werden.",
@@ -300,7 +318,7 @@
         "choose_location_type_text": "Unterschiedliche Standorte bieten unterschiedliche Serverkonfigurationen, Preise und Verbindungsgeschwindigkeiten.",
         "choose_server_type_text": "Unterschiedliche Ressourcenfunktionen unterstützen unterschiedliche Dienste. Keine Sorge, Sie können Ihren Server jederzeit erweitern",
         "one_more_restart": "Noch ein Neustart, um Ihre Sicherheitszertifikate anzuwenden.",
-        "checks": "Überprüfungen sind abgeschlossen \n{} aus {}",
+        "checks": "Überprüfungen sind abgeschlossen \n{done} aus {total}",
         "connect_to_server": "Beginnen wir mit einem Server.",
         "select_provider": "Wählen Sie einen beliebigen Anbieter aus der folgenden Liste aus, sie alle unterstützen SelfPrivacy",
         "select_provider_notice": "Mit „relativ klein“ meinen wir eine Maschine mit 2 CPU-Kernen und 2 Gigabyte RAM.",
@@ -313,7 +331,7 @@
         "select_provider_payment_text_do": "Kreditkarten, Google Pay, PayPal",
         "select_provider_email_notice": "E-Mail-Hosting ist für Neukunden nicht verfügbar. Es wird jedoch freigeschaltet, sobald Sie Ihre erste Zahlung abgeschlossen haben.",
         "select_provider_site_button": "Webseite besuchen",
-        "connect_to_server_provider": "Anmelden bei ",
+        "connect_to_server_provider": "Anmelden bei {provider}",
         "how": "So erhalten Sie ein API-Token",
         "provider_bad_key_error": "Der API-Schlüssel des Anbieters ist ungültig",
         "could_not_connect": "Es konnte keine Verbindung zum Anbieter hergestellt werden.",
@@ -326,7 +344,6 @@
         "choose_server_type_ram": "{} GB Arbeitsspeicher",
         "choose_server_type_storage": "{} GB Systemspeicher",
         "choose_server_type_payment_per_month": "{} pro Monat",
-        "what": "Was bedeutet das?",
         "server_rebooted": "Server neugestartet. Warten auf die letzte Bestätigung…",
         "server_started": "Server gestartet. Es wird jetzt validiert und neugestartet…",
         "server_created": "Server erstellt. DNS-Prüfungen und Server starten…",
@@ -463,7 +480,6 @@
         "key_creation_date": "Erstellt am {}",
         "key_replace_button": "Neuen Schlüssel generieren",
         "key_receiving_info": "Der Schlüssel wird nie wieder angezeigt, aber Sie können ihn durch einen anderen ersetzen.",
-        "key_receiving_done": "Fertig!",
         "generation_error": "Wiederherstellungsschlüssel konnte nicht generiert werden. {}",
         "key_receiving_description": "Notieren Sie sich diesen Schlüssel und bewahren Sie ihn an einem sicheren Ort auf. Es wird verwendet, um den vollen Zugriff auf Ihren Server wiederherzustellen:"
     },
