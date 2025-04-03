@@ -133,7 +133,7 @@ class ServerCharts extends StatelessWidget {
                       color: disk.color,
                       text: disk.volume.displayName,
                     ),
-                  )
+                  ),
                 ],
               );
             },
@@ -185,7 +185,7 @@ class ServerCpuChart extends StatelessWidget {
   final MetricsLoaded? state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(final BuildContext context) {
     if (state == null) {
       return const SizedBox();
     }
