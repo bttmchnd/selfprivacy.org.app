@@ -40,6 +40,19 @@ class FieldCubitFactory {
     );
   }
 
+  /// A common user display name field.
+  ///
+  /// - Must not be more than 255 characters
+  FieldCubit<String> createUserDisplayNameField() {
+    const int displayNameMaxLength = 255;
+    return FieldCubit(
+      initalValue: '',
+      validations: [
+        LengthStringLongerValidation(displayNameMaxLength),
+      ],
+    );
+  }
+
   /// A common user password field.
   ///
   /// - Must fail on the regural expression of invalid matches: [\n\r\s]+
@@ -63,6 +76,10 @@ class FieldCubitFactory {
         validations: [
           RequiredStringValidation('validations.required'.tr()),
         ],
+      );
+
+  FieldCubit<List<String>> createGroupsField() => FieldCubit(
+        initalValue: const [],
       );
 
   final BuildContext context;

@@ -2,35 +2,19 @@ import 'package:auto_route/auto_route.dart';
 import 'package:cubit_form/cubit_form.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:selfprivacy/config/brand_theme.dart';
-import 'package:selfprivacy/config/get_it_config.dart';
+import 'package:selfprivacy/logic/bloc/outdated_server_checker/outdated_server_checker_bloc.dart';
 import 'package:selfprivacy/logic/bloc/users/users_bloc.dart';
-import 'package:selfprivacy/logic/cubit/client_jobs/client_jobs_cubit.dart';
-import 'package:selfprivacy/logic/cubit/forms/factories/field_cubit_factory.dart';
-import 'package:selfprivacy/logic/cubit/forms/user/ssh_form_cubit.dart';
-import 'package:selfprivacy/logic/cubit/forms/user/user_form_cubit.dart';
-import 'package:selfprivacy/logic/cubit/server_detailed_info/server_detailed_info_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
-import 'package:selfprivacy/logic/models/job.dart';
-import 'package:selfprivacy/ui/components/brand_header/brand_header.dart';
-import 'package:selfprivacy/ui/components/brand_icons/brand_icons.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/buttons/outlined_button.dart';
-import 'package:selfprivacy/ui/components/cards/filled_card.dart';
-import 'package:selfprivacy/ui/components/info_box/info_box.dart';
-import 'package:selfprivacy/ui/components/list_tiles/list_tile_on_surface_variant.dart';
-import 'package:selfprivacy/ui/helpers/empty_page_placeholder.dart';
-import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/atoms/buttons/outlined_button.dart';
+import 'package:selfprivacy/ui/atoms/icons/brand_icons.dart';
+import 'package:selfprivacy/ui/molecules/cards/server_outdated_card.dart';
+import 'package:selfprivacy/ui/molecules/list_items/user_list_item.dart';
+import 'package:selfprivacy/ui/molecules/placeholders/empty_page_placeholder.dart';
+import 'package:selfprivacy/ui/organisms/headers/brand_header.dart';
 import 'package:selfprivacy/ui/router/router.dart';
 import 'package:selfprivacy/utils/breakpoints.dart';
-import 'package:selfprivacy/utils/platform_adapter.dart';
-import 'package:selfprivacy/utils/ui_helpers.dart';
-
-part 'new_user.dart';
-part 'reset_password.dart';
-part 'user.dart';
-part 'user_details.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 @RoutePage()
 class UsersPage extends StatelessWidget {
@@ -52,40 +36,16 @@ class UsersPage extends StatelessWidget {
     } else {
       child = BlocBuilder<UsersBloc, UsersState>(
         builder: (final BuildContext context, final UsersState state) {
+          final OutdatedServerCheckerState outdatedServerCheckerState =
+              context.watch<OutdatedServerCheckerBloc>().state;
+
           final users = state.orderedUsers;
-          if (users.isEmpty) {
-            if (state is UsersRefreshing) {
-              return const Center(
-                child: CircularProgressIndicator.adaptive(),
-              );
-            }
-            return RefreshIndicator(
-              onRefresh: () async {
-                await context.read<UsersBloc>().refresh();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      EmptyPagePlaceholder(
-                        title: 'users.could_not_fetch_users'.tr(),
-                        description: 'users.could_not_fetch_description'.tr(),
-                        iconData: BrandIcons.users,
-                      ),
-                      const SizedBox(height: 18),
-                      BrandOutlinedButton(
-                        onPressed: () {
-                          context.read<UsersBloc>().refresh();
-                        },
-                        title: 'users.refresh_users'.tr(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
+          final isLoading = users.isEmpty &&
+              (state is UsersRefreshing || state is UsersInitial);
+          final fakeUsers =
+              List.generate(7, (final int index) => const User.fake());
+          if (users.isEmpty && !isLoading) {
+            return const _UsersNotLoaded();
           }
           return RefreshIndicator(
             onRefresh: () async {
@@ -93,30 +53,60 @@ class UsersPage extends StatelessWidget {
             },
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: FilledButton.tonal(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.person_add_outlined),
-                        const SizedBox(width: 8),
-                        Text('users.new_user'.tr()),
-                      ],
+                if (outdatedServerCheckerState
+                    is OutdatedServerCheckerOutdated) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: ServerOutdatedCard(
+                      requiredVersion:
+                          outdatedServerCheckerState.requiredVersion.toString(),
+                      currentVersion:
+                          outdatedServerCheckerState.currentVersion.toString(),
                     ),
-                    onPressed: () {
-                      context.pushRoute(const NewUserRoute());
-                    },
+                  ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
+                  child: Skeletonizer(
+                    enabled: isLoading,
+                    enableSwitchAnimation: true,
+                    child: FilledButton.tonal(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.person_add_outlined,
+                            size: 18.0,
+                          ),
+                          const SizedBox(width: 8),
+                          Text('users.new_user'.tr()),
+                        ],
+                      ),
+                      onPressed: () {
+                        context.pushRoute(NewUserRoute());
+                      },
+                    ),
                   ),
                 ),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: users.length,
+                    itemCount: isLoading ? fakeUsers.length : users.length,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemBuilder:
-                        (final BuildContext context, final int index) => _User(
-                      user: users[index],
-                      isPrimaryUser: users[index].type == UserType.primary,
+                        (final BuildContext context, final int index) =>
+                            Skeletonizer(
+                      enabled: isLoading,
+                      enableSwitchAnimation: true,
+                      child: UserListItem(
+                        user: isLoading ? fakeUsers[index] : users[index],
+                        isPrimaryUser: isLoading
+                            ? index == 0
+                            : users[index].type == UserType.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -129,14 +119,44 @@ class UsersPage extends StatelessWidget {
 
     return Scaffold(
       appBar: Breakpoints.small.isActive(context)
-          ? PreferredSize(
-              preferredSize: const Size.fromHeight(52),
-              child: BrandHeader(
-                title: 'basis.users'.tr(),
-              ),
+          ? BrandHeader(
+              title: 'basis.users'.tr(),
             )
           : null,
       body: child,
     );
   }
+}
+
+class _UsersNotLoaded extends StatelessWidget {
+  const _UsersNotLoaded();
+
+  @override
+  Widget build(final BuildContext context) => RefreshIndicator(
+        onRefresh: () async {
+          await context.read<UsersBloc>().refresh();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                EmptyPagePlaceholder(
+                  title: 'users.could_not_fetch_users'.tr(),
+                  description: 'users.could_not_fetch_description'.tr(),
+                  iconData: BrandIcons.users,
+                ),
+                const SizedBox(height: 16),
+                BrandOutlinedButton(
+                  onPressed: () {
+                    context.read<UsersBloc>().refresh();
+                  },
+                  title: 'users.refresh_users'.tr(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

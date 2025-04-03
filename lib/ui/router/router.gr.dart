@@ -9,192 +9,6 @@
 
 part of 'router.dart';
 
-abstract class _$RootRouter extends RootStackRouter {
-  // ignore: unused_element
-  _$RootRouter({super.navigatorKey});
-
-  @override
-  final Map<String, PageFactory> pagesMap = {
-    AboutApplicationRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const AboutApplicationPage(),
-      );
-    },
-    AppSettingsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const AppSettingsPage(),
-      );
-    },
-    BackupDetailsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const BackupDetailsPage(),
-      );
-    },
-    BackupsListRoute.name: (routeData) {
-      final args = routeData.argsAs<BackupsListRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: BackupsListPage(
-          service: args.service,
-          key: args.key,
-        ),
-      );
-    },
-    ConsoleRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const ConsolePage(),
-      );
-    },
-    DeveloperSettingsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const DeveloperSettingsPage(),
-      );
-    },
-    DevicesRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const DevicesScreen(),
-      );
-    },
-    DnsDetailsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const DnsDetailsPage(),
-      );
-    },
-    ExtendingVolumeRoute.name: (routeData) {
-      final args = routeData.argsAs<ExtendingVolumeRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: ExtendingVolumePage(
-          diskVolumeToResize: args.diskVolumeToResize,
-          diskStatus: args.diskStatus,
-          key: args.key,
-        ),
-      );
-    },
-    InitializingRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const InitializingPage(),
-      );
-    },
-    MoreRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const MorePage(),
-      );
-    },
-    NewUserRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const NewUserPage(),
-      );
-    },
-    OnboardingRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const OnboardingPage(),
-      );
-    },
-    ProvidersRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const ProvidersPage(),
-      );
-    },
-    RecoveryKeyRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const RecoveryKeyPage(),
-      );
-    },
-    RecoveryRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const RecoveryRouting(),
-      );
-    },
-    RootRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: WrappedRoute(child: const RootPage()),
-      );
-    },
-    ServerDetailsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const ServerDetailsScreen(),
-      );
-    },
-    ServerSettingsRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const ServerSettingsScreen(),
-      );
-    },
-    ServerStorageRoute.name: (routeData) {
-      final args = routeData.argsAs<ServerStorageRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: ServerStoragePage(
-          diskStatus: args.diskStatus,
-          key: args.key,
-        ),
-      );
-    },
-    ServiceRoute.name: (routeData) {
-      final args = routeData.argsAs<ServiceRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: ServicePage(
-          serviceId: args.serviceId,
-          key: args.key,
-        ),
-      );
-    },
-    ServicesMigrationRoute.name: (routeData) {
-      final args = routeData.argsAs<ServicesMigrationRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: ServicesMigrationPage(
-          services: args.services,
-          diskStatus: args.diskStatus,
-          isMigration: args.isMigration,
-          key: args.key,
-        ),
-      );
-    },
-    ServicesRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const ServicesPage(),
-      );
-    },
-    UserDetailsRoute.name: (routeData) {
-      final args = routeData.argsAs<UserDetailsRouteArgs>();
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: UserDetailsPage(
-          login: args.login,
-          key: args.key,
-        ),
-      );
-    },
-    UsersRoute.name: (routeData) {
-      return AutoRoutePage<dynamic>(
-        routeData: routeData,
-        child: const UsersPage(),
-      );
-    },
-  };
-}
-
 /// generated route for
 /// [AboutApplicationPage]
 class AboutApplicationRoute extends PageRouteInfo<void> {
@@ -206,7 +20,59 @@ class AboutApplicationRoute extends PageRouteInfo<void> {
 
   static const String name = 'AboutApplicationRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const AboutApplicationPage();
+    },
+  );
+}
+
+/// generated route for
+/// [AddServerProviderTokenPage]
+class AddServerProviderTokenRoute
+    extends PageRouteInfo<AddServerProviderTokenRouteArgs> {
+  AddServerProviderTokenRoute({
+    required Server server,
+    Key? key,
+    List<PageRouteInfo>? children,
+  }) : super(
+          AddServerProviderTokenRoute.name,
+          args: AddServerProviderTokenRouteArgs(
+            server: server,
+            key: key,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'AddServerProviderTokenRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<AddServerProviderTokenRouteArgs>();
+      return AddServerProviderTokenPage(
+        server: args.server,
+        key: args.key,
+      );
+    },
+  );
+}
+
+class AddServerProviderTokenRouteArgs {
+  const AddServerProviderTokenRouteArgs({
+    required this.server,
+    this.key,
+  });
+
+  final Server server;
+
+  final Key? key;
+
+  @override
+  String toString() {
+    return 'AddServerProviderTokenRouteArgs{server: $server, key: $key}';
+  }
 }
 
 /// generated route for
@@ -220,7 +86,12 @@ class AppSettingsRoute extends PageRouteInfo<void> {
 
   static const String name = 'AppSettingsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const AppSettingsPage();
+    },
+  );
 }
 
 /// generated route for
@@ -234,7 +105,12 @@ class BackupDetailsRoute extends PageRouteInfo<void> {
 
   static const String name = 'BackupDetailsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const BackupDetailsPage();
+    },
+  );
 }
 
 /// generated route for
@@ -255,8 +131,16 @@ class BackupsListRoute extends PageRouteInfo<BackupsListRouteArgs> {
 
   static const String name = 'BackupsListRoute';
 
-  static const PageInfo<BackupsListRouteArgs> page =
-      PageInfo<BackupsListRouteArgs>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<BackupsListRouteArgs>();
+      return BackupsListPage(
+        service: args.service,
+        key: args.key,
+      );
+    },
+  );
 }
 
 class BackupsListRouteArgs {
@@ -286,7 +170,12 @@ class ConsoleRoute extends PageRouteInfo<void> {
 
   static const String name = 'ConsoleRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ConsolePage();
+    },
+  );
 }
 
 /// generated route for
@@ -300,11 +189,16 @@ class DeveloperSettingsRoute extends PageRouteInfo<void> {
 
   static const String name = 'DeveloperSettingsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const DeveloperSettingsPage();
+    },
+  );
 }
 
 /// generated route for
-/// [DevicesScreen]
+/// [DevicesPage]
 class DevicesRoute extends PageRouteInfo<void> {
   const DevicesRoute({List<PageRouteInfo>? children})
       : super(
@@ -314,7 +208,12 @@ class DevicesRoute extends PageRouteInfo<void> {
 
   static const String name = 'DevicesRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const DevicesPage();
+    },
+  );
 }
 
 /// generated route for
@@ -328,7 +227,12 @@ class DnsDetailsRoute extends PageRouteInfo<void> {
 
   static const String name = 'DnsDetailsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const DnsDetailsPage();
+    },
+  );
 }
 
 /// generated route for
@@ -351,8 +255,17 @@ class ExtendingVolumeRoute extends PageRouteInfo<ExtendingVolumeRouteArgs> {
 
   static const String name = 'ExtendingVolumeRoute';
 
-  static const PageInfo<ExtendingVolumeRouteArgs> page =
-      PageInfo<ExtendingVolumeRouteArgs>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ExtendingVolumeRouteArgs>();
+      return ExtendingVolumePage(
+        diskVolumeToResize: args.diskVolumeToResize,
+        diskStatus: args.diskStatus,
+        key: args.key,
+      );
+    },
+  );
 }
 
 class ExtendingVolumeRouteArgs {
@@ -385,7 +298,31 @@ class InitializingRoute extends PageRouteInfo<void> {
 
   static const String name = 'InitializingRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const InitializingPage();
+    },
+  );
+}
+
+/// generated route for
+/// [MemoryUsageByServicePage]
+class MemoryUsageByServiceRoute extends PageRouteInfo<void> {
+  const MemoryUsageByServiceRoute({List<PageRouteInfo>? children})
+      : super(
+          MemoryUsageByServiceRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'MemoryUsageByServiceRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const MemoryUsageByServicePage();
+    },
+  );
 }
 
 /// generated route for
@@ -399,21 +336,78 @@ class MoreRoute extends PageRouteInfo<void> {
 
   static const String name = 'MoreRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const MorePage();
+    },
+  );
+}
+
+/// generated route for
+/// [NewDevicePage]
+class NewDeviceRoute extends PageRouteInfo<void> {
+  const NewDeviceRoute({List<PageRouteInfo>? children})
+      : super(
+          NewDeviceRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'NewDeviceRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const NewDevicePage();
+    },
+  );
 }
 
 /// generated route for
 /// [NewUserPage]
-class NewUserRoute extends PageRouteInfo<void> {
-  const NewUserRoute({List<PageRouteInfo>? children})
-      : super(
+class NewUserRoute extends PageRouteInfo<NewUserRouteArgs> {
+  NewUserRoute({
+    User? user,
+    Key? key,
+    List<PageRouteInfo>? children,
+  }) : super(
           NewUserRoute.name,
+          args: NewUserRouteArgs(
+            user: user,
+            key: key,
+          ),
           initialChildren: children,
         );
 
   static const String name = 'NewUserRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args =
+          data.argsAs<NewUserRouteArgs>(orElse: () => const NewUserRouteArgs());
+      return NewUserPage(
+        user: args.user,
+        key: args.key,
+      );
+    },
+  );
+}
+
+class NewUserRouteArgs {
+  const NewUserRouteArgs({
+    this.user,
+    this.key,
+  });
+
+  final User? user;
+
+  final Key? key;
+
+  @override
+  String toString() {
+    return 'NewUserRouteArgs{user: $user, key: $key}';
+  }
 }
 
 /// generated route for
@@ -427,7 +421,12 @@ class OnboardingRoute extends PageRouteInfo<void> {
 
   static const String name = 'OnboardingRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const OnboardingPage();
+    },
+  );
 }
 
 /// generated route for
@@ -441,7 +440,12 @@ class ProvidersRoute extends PageRouteInfo<void> {
 
   static const String name = 'ProvidersRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ProvidersPage();
+    },
+  );
 }
 
 /// generated route for
@@ -455,7 +459,12 @@ class RecoveryKeyRoute extends PageRouteInfo<void> {
 
   static const String name = 'RecoveryKeyRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RecoveryKeyPage();
+    },
+  );
 }
 
 /// generated route for
@@ -469,7 +478,58 @@ class RecoveryRoute extends PageRouteInfo<void> {
 
   static const String name = 'RecoveryRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RecoveryRouting();
+    },
+  );
+}
+
+/// generated route for
+/// [ResetPasswordPage]
+class ResetPasswordRoute extends PageRouteInfo<ResetPasswordRouteArgs> {
+  ResetPasswordRoute({
+    required User user,
+    Key? key,
+    List<PageRouteInfo>? children,
+  }) : super(
+          ResetPasswordRoute.name,
+          args: ResetPasswordRouteArgs(
+            user: user,
+            key: key,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'ResetPasswordRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ResetPasswordRouteArgs>();
+      return ResetPasswordPage(
+        user: args.user,
+        key: args.key,
+      );
+    },
+  );
+}
+
+class ResetPasswordRouteArgs {
+  const ResetPasswordRouteArgs({
+    required this.user,
+    this.key,
+  });
+
+  final User user;
+
+  final Key? key;
+
+  @override
+  String toString() {
+    return 'ResetPasswordRouteArgs{user: $user, key: $key}';
+  }
 }
 
 /// generated route for
@@ -483,11 +543,35 @@ class RootRoute extends PageRouteInfo<void> {
 
   static const String name = 'RootRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return WrappedRoute(child: const RootPage());
+    },
+  );
 }
 
 /// generated route for
-/// [ServerDetailsScreen]
+/// [SelectTimezonePage]
+class SelectTimezoneRoute extends PageRouteInfo<void> {
+  const SelectTimezoneRoute({List<PageRouteInfo>? children})
+      : super(
+          SelectTimezoneRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'SelectTimezoneRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const SelectTimezonePage();
+    },
+  );
+}
+
+/// generated route for
+/// [ServerDetailsPage]
 class ServerDetailsRoute extends PageRouteInfo<void> {
   const ServerDetailsRoute({List<PageRouteInfo>? children})
       : super(
@@ -497,11 +581,63 @@ class ServerDetailsRoute extends PageRouteInfo<void> {
 
   static const String name = 'ServerDetailsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ServerDetailsPage();
+    },
+  );
 }
 
 /// generated route for
-/// [ServerSettingsScreen]
+/// [ServerLogsPage]
+class ServerLogsRoute extends PageRouteInfo<ServerLogsRouteArgs> {
+  ServerLogsRoute({
+    String? serviceId,
+    Key? key,
+    List<PageRouteInfo>? children,
+  }) : super(
+          ServerLogsRoute.name,
+          args: ServerLogsRouteArgs(
+            serviceId: serviceId,
+            key: key,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'ServerLogsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ServerLogsRouteArgs>(
+          orElse: () => const ServerLogsRouteArgs());
+      return ServerLogsPage(
+        serviceId: args.serviceId,
+        key: args.key,
+      );
+    },
+  );
+}
+
+class ServerLogsRouteArgs {
+  const ServerLogsRouteArgs({
+    this.serviceId,
+    this.key,
+  });
+
+  final String? serviceId;
+
+  final Key? key;
+
+  @override
+  String toString() {
+    return 'ServerLogsRouteArgs{serviceId: $serviceId, key: $key}';
+  }
+}
+
+/// generated route for
+/// [ServerSettingsPage]
 class ServerSettingsRoute extends PageRouteInfo<void> {
   const ServerSettingsRoute({List<PageRouteInfo>? children})
       : super(
@@ -511,45 +647,31 @@ class ServerSettingsRoute extends PageRouteInfo<void> {
 
   static const String name = 'ServerSettingsRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ServerSettingsPage();
+    },
+  );
 }
 
 /// generated route for
 /// [ServerStoragePage]
-class ServerStorageRoute extends PageRouteInfo<ServerStorageRouteArgs> {
-  ServerStorageRoute({
-    required DiskStatus diskStatus,
-    Key? key,
-    List<PageRouteInfo>? children,
-  }) : super(
+class ServerStorageRoute extends PageRouteInfo<void> {
+  const ServerStorageRoute({List<PageRouteInfo>? children})
+      : super(
           ServerStorageRoute.name,
-          args: ServerStorageRouteArgs(
-            diskStatus: diskStatus,
-            key: key,
-          ),
           initialChildren: children,
         );
 
   static const String name = 'ServerStorageRoute';
 
-  static const PageInfo<ServerStorageRouteArgs> page =
-      PageInfo<ServerStorageRouteArgs>(name);
-}
-
-class ServerStorageRouteArgs {
-  const ServerStorageRouteArgs({
-    required this.diskStatus,
-    this.key,
-  });
-
-  final DiskStatus diskStatus;
-
-  final Key? key;
-
-  @override
-  String toString() {
-    return 'ServerStorageRouteArgs{diskStatus: $diskStatus, key: $key}';
-  }
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ServerStoragePage();
+    },
+  );
 }
 
 /// generated route for
@@ -570,8 +692,16 @@ class ServiceRoute extends PageRouteInfo<ServiceRouteArgs> {
 
   static const String name = 'ServiceRoute';
 
-  static const PageInfo<ServiceRouteArgs> page =
-      PageInfo<ServiceRouteArgs>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ServiceRouteArgs>();
+      return ServicePage(
+        serviceId: args.serviceId,
+        key: args.key,
+      );
+    },
+  );
 }
 
 class ServiceRouteArgs {
@@ -587,6 +717,52 @@ class ServiceRouteArgs {
   @override
   String toString() {
     return 'ServiceRouteArgs{serviceId: $serviceId, key: $key}';
+  }
+}
+
+/// generated route for
+/// [ServiceSettingsPage]
+class ServiceSettingsRoute extends PageRouteInfo<ServiceSettingsRouteArgs> {
+  ServiceSettingsRoute({
+    required String serviceId,
+    Key? key,
+    List<PageRouteInfo>? children,
+  }) : super(
+          ServiceSettingsRoute.name,
+          args: ServiceSettingsRouteArgs(
+            serviceId: serviceId,
+            key: key,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'ServiceSettingsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ServiceSettingsRouteArgs>();
+      return ServiceSettingsPage(
+        serviceId: args.serviceId,
+        key: args.key,
+      );
+    },
+  );
+}
+
+class ServiceSettingsRouteArgs {
+  const ServiceSettingsRouteArgs({
+    required this.serviceId,
+    this.key,
+  });
+
+  final String serviceId;
+
+  final Key? key;
+
+  @override
+  String toString() {
+    return 'ServiceSettingsRouteArgs{serviceId: $serviceId, key: $key}';
   }
 }
 
@@ -612,8 +788,18 @@ class ServicesMigrationRoute extends PageRouteInfo<ServicesMigrationRouteArgs> {
 
   static const String name = 'ServicesMigrationRoute';
 
-  static const PageInfo<ServicesMigrationRouteArgs> page =
-      PageInfo<ServicesMigrationRouteArgs>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ServicesMigrationRouteArgs>();
+      return ServicesMigrationPage(
+        services: args.services,
+        diskStatus: args.diskStatus,
+        isMigration: args.isMigration,
+        key: args.key,
+      );
+    },
+  );
 }
 
 class ServicesMigrationRouteArgs {
@@ -649,7 +835,31 @@ class ServicesRoute extends PageRouteInfo<void> {
 
   static const String name = 'ServicesRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ServicesPage();
+    },
+  );
+}
+
+/// generated route for
+/// [TokensPage]
+class TokensRoute extends PageRouteInfo<void> {
+  const TokensRoute({List<PageRouteInfo>? children})
+      : super(
+          TokensRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'TokensRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const TokensPage();
+    },
+  );
 }
 
 /// generated route for
@@ -670,8 +880,16 @@ class UserDetailsRoute extends PageRouteInfo<UserDetailsRouteArgs> {
 
   static const String name = 'UserDetailsRoute';
 
-  static const PageInfo<UserDetailsRouteArgs> page =
-      PageInfo<UserDetailsRouteArgs>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<UserDetailsRouteArgs>();
+      return UserDetailsPage(
+        login: args.login,
+        key: args.key,
+      );
+    },
+  );
 }
 
 class UserDetailsRouteArgs {
@@ -701,5 +919,10 @@ class UsersRoute extends PageRouteInfo<void> {
 
   static const String name = 'UsersRoute';
 
-  static const PageInfo<void> page = PageInfo<void>(name);
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const UsersPage();
+    },
+  );
 }

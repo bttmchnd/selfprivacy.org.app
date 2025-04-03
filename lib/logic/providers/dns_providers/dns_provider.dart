@@ -8,16 +8,16 @@ abstract class DnsProvider {
   /// provider implements [DnsProvider] interface.
   DnsProviderType get type;
 
+  bool get isAuthorized;
+
   /// Returns a full url to a guide on how to setup
   /// DNS provider nameservers
-  String get howToRegistar;
+  String get howToRegister;
 
   /// Tries to access an account linked to the provided token.
   ///
   /// To generate a token for your account follow instructions of your
   /// DNS provider respectfully.
-  ///
-  /// If success, saves it for future usage.
   Future<GenericResult<bool>> tryInitApiByToken(final String token);
 
   /// Returns list of all available domain entries assigned to the account.
@@ -54,4 +54,14 @@ abstract class DnsProvider {
     final DnsRecord record,
     final ServerDomain domain,
   );
+
+  /// Tries to update existing domain records
+  ///
+  /// If [oldRecords] is provided, it will also remove the records that
+  /// are not in [newRecords
+  Future<GenericResult<void>> updateDnsRecords({
+    required final List<DnsRecord> newRecords,
+    required final ServerDomain domain,
+    final List<DnsRecord>? oldRecords,
+  });
 }

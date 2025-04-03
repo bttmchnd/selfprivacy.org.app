@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/api_maps/generic_result.dart';
 import 'package:selfprivacy/logic/api_maps/rest_maps/rest_api_map.dart';
 import 'package:selfprivacy/logic/api_maps/tls_options.dart';
@@ -11,16 +10,17 @@ import 'package:selfprivacy/utils/password_generator.dart';
 
 class DigitalOceanApi extends RestApiMap {
   DigitalOceanApi({
-    required this.region,
+    this.token = '',
     this.hasLogger = true,
     this.isWithToken = true,
-  });
+  }) : assert(isWithToken ? token.isNotEmpty : true);
+
   @override
   bool hasLogger;
   @override
   bool isWithToken;
 
-  final String? region;
+  final String token;
 
   @override
   BaseOptions get options {
@@ -30,8 +30,7 @@ class DigitalOceanApi extends RestApiMap {
       responseType: ResponseType.json,
     );
     if (isWithToken) {
-      final String? token = getIt<ApiConfigModel>().serverProviderKey;
-      assert(token != null);
+      assert(token.isNotEmpty);
       options.headers = {'Authorization': 'Bearer $token'};
     }
 
@@ -78,6 +77,7 @@ class DigitalOceanApi extends RestApiMap {
     required final String hostName,
     required final String serverType,
     required final String? customSshKey,
+    required final String region,
   }) async {
     final String stagingAcme = TlsOptions.stagingAcme ? 'true' : 'false';
 
@@ -97,7 +97,7 @@ class DigitalOceanApi extends RestApiMap {
             "HOSTNAME=$hostName LUSER='${rootUser.login}' NIX_VERSION=2.18.1 PROVIDER=$infectProviderName STAGING_ACME='$stagingAcme' "
             "${customSshKey != null ? "SSH_AUTHORIZED_KEY='$customSshKey'" : ""} "
             'bash 2>&1 | tee /root/nixos-infect.log',
-        'region': region!,
+        'region': region,
       };
       print('Decoded data: $data');
 
@@ -146,7 +146,7 @@ class DigitalOceanApi extends RestApiMap {
   Future<GenericResult<bool>> isApiTokenValid(final String token) async {
     bool isValid = false;
     Response? response;
-    String message = '';
+    String? message;
     final Dio client = await getClient();
     try {
       response = await client.get(
@@ -174,9 +174,12 @@ class DigitalOceanApi extends RestApiMap {
       );
     }
 
+    message = response.statusMessage;
+
     if (response.statusCode == HttpStatus.ok) {
       isValid = true;
     } else if (response.statusCode == HttpStatus.unauthorized) {
+      message = 'initializing.provider_bad_key_error';
       isValid = false;
     } else {
       throw Exception('code: ${response.statusCode}');
@@ -185,7 +188,7 @@ class DigitalOceanApi extends RestApiMap {
     return GenericResult(
       data: isValid,
       success: true,
-      message: response.statusMessage,
+      message: message,
     );
   }
 
@@ -322,7 +325,10 @@ class DigitalOceanApi extends RestApiMap {
     );
   }
 
-  Future<GenericResult<DigitalOceanVolume?>> createVolume(final int gb) async {
+  Future<GenericResult<DigitalOceanVolume?>> createVolume({
+    required final int gb,
+    required final String region,
+  }) async {
     DigitalOceanVolume? volume;
     Response? createVolumeResponse;
     final Dio client = await getClient();
@@ -359,10 +365,11 @@ class DigitalOceanApi extends RestApiMap {
     );
   }
 
-  Future<GenericResult<bool>> attachVolume(
-    final String name,
-    final int serverId,
-  ) async {
+  Future<GenericResult<bool>> attachVolume({
+    required final String name,
+    required final int serverId,
+    required final String region,
+  }) async {
     bool success = false;
 
     Response? attachVolumeResponse;
@@ -398,10 +405,11 @@ class DigitalOceanApi extends RestApiMap {
     );
   }
 
-  Future<GenericResult<bool>> detachVolume(
-    final String name,
-    final int serverId,
-  ) async {
+  Future<GenericResult<bool>> detachVolume({
+    required final String name,
+    required final int serverId,
+    required final String region,
+  }) async {
     bool success = false;
 
     final Response detachVolumeResponse;
@@ -456,10 +464,11 @@ class DigitalOceanApi extends RestApiMap {
     );
   }
 
-  Future<GenericResult<bool>> resizeVolume(
-    final String uuid,
-    final int gb,
-  ) async {
+  Future<GenericResult<bool>> resizeVolume({
+    required final String uuid,
+    required final int gb,
+    required final String region,
+  }) async {
     bool success = false;
 
     final Response resizeVolumeResponse;

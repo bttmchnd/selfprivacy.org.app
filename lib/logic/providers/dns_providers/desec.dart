@@ -5,9 +5,10 @@ import 'package:selfprivacy/logic/models/json/dns_records.dart';
 import 'package:selfprivacy/logic/providers/dns_providers/dns_provider.dart';
 
 class ApiAdapter {
-  ApiAdapter({final bool isWithToken = true})
+  ApiAdapter({final bool isWithToken = true, final String? token})
       : _api = DesecApi(
           isWithToken: isWithToken,
+          token: token ?? '',
         );
 
   DesecApi api({final bool getInitialized = true}) => getInitialized
@@ -20,20 +21,25 @@ class ApiAdapter {
 }
 
 class DesecDnsProvider extends DnsProvider {
-  DesecDnsProvider() : _adapter = ApiAdapter();
+  DesecDnsProvider() : _adapter = ApiAdapter(isWithToken: false);
   DesecDnsProvider.load(
-    final bool isAuthotized,
+    final bool isAuthorized,
+    final String? token,
   ) : _adapter = ApiAdapter(
-          isWithToken: isAuthotized,
+          isWithToken: isAuthorized,
+          token: token,
         );
 
-  ApiAdapter _adapter;
+  final ApiAdapter _adapter;
+
+  @override
+  bool get isAuthorized => _adapter.api().isWithToken;
 
   @override
   DnsProviderType get type => DnsProviderType.desec;
 
   @override
-  String get howToRegistar => 'how_fix_domain_desec';
+  String get howToRegister => 'how_fix_domain_desec';
 
   @override
   Future<GenericResult<bool>> tryInitApiByToken(final String token) async {
@@ -42,8 +48,6 @@ class DesecDnsProvider extends DnsProvider {
     if (!result.data || !result.success) {
       return result;
     }
-
-    _adapter = ApiAdapter(isWithToken: true);
     return result;
   }
 
@@ -112,7 +116,28 @@ class DesecDnsProvider extends DnsProvider {
       );
     }
 
-    return _adapter.api().removeSimilarRecords(
+    return _adapter.api().putRecords(
+          domainName: domain.domainName,
+          records: bulkRecords,
+        );
+  }
+
+  @override
+  Future<GenericResult<void>> updateDnsRecords({
+    required final List<DnsRecord> newRecords,
+    required final ServerDomain domain,
+    final List<DnsRecord>? oldRecords,
+  }) async {
+    if (oldRecords != null) {
+      await removeDomainRecords(records: oldRecords, domain: domain);
+    }
+
+    final List<DesecDnsRecord> bulkRecords = [];
+    for (final DnsRecord record in newRecords) {
+      bulkRecords.add(DesecDnsRecord.fromDnsRecord(record, domain.domainName));
+    }
+
+    return _adapter.api().putRecords(
           domainName: domain.domainName,
           records: bulkRecords,
         );

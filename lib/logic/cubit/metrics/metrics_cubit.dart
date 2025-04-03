@@ -28,9 +28,11 @@ class MetricsCubit extends Cubit<MetricsState> {
   }
 
   void changePeriod(final Period period) async {
-    closeTimer();
-    emit(MetricsLoading(period));
-    load(period);
+    if (state is! MetricsLoading) {
+      closeTimer();
+      emit(MetricsLoading(period));
+      load(period);
+    }
   }
 
   void restart() async {
@@ -39,19 +41,21 @@ class MetricsCubit extends Cubit<MetricsState> {
 
   void load(final Period period) async {
     try {
-      final MetricsLoaded newState = await repository.getMetrics(period);
+      final MetricsStateUpdate newStateUpdate =
+          await repository.getRelevantServerMetrics(period);
+
+      int duration = newStateUpdate.nextCheckInSeconds;
+      if (duration <= 0) {
+        duration = state.period.stepPeriodInSeconds;
+      }
       timer = Timer(
-        Duration(seconds: newState.metrics.stepsInSecond.toInt()),
-        () => load(newState.period),
+        Duration(seconds: duration),
+        () => load(period),
       );
-      emit(newState);
+
+      emit(newStateUpdate.newState);
     } on StateError {
       print('Tried to emit metrics when cubit is closed');
-    } on MetricsLoadException {
-      timer = Timer(
-        Duration(seconds: state.period.stepPeriodInSeconds),
-        () => load(state.period),
-      );
     }
   }
 }

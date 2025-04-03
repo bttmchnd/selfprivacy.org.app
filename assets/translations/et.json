@@ -1,15 +1,15 @@
 {
     "application_settings": {
-        "system_dark_theme_description": "Kasutage valgus- või tumeteemat sõltuvalt süsteemi seadetest",
-        "delete_server_description": "See eemaldab teie serveri. Seda ei saa enam juurde pääseda.",
         "title": "Rakenduse seaded",
-        "system_dark_theme_title": "Süsteemi vaiketeema",
+        "system_theme_mode_title": "Süsteemi vaiketeema",
+        "system_theme_mode_description": "Kasutage valgus- või tumeteemat sõltuvalt süsteemi seadetest",
         "dark_theme_title": "Tume teema",
-        "dark_theme_description": "Vaheta oma rakenduse teemat",
+        "change_application_theme": "Vaheta oma rakenduse teemat",
         "dangerous_settings": "Ohtlikud seaded",
         "reset_config_title": "Lähtesta rakenduse konfiguratsioon",
         "reset_config_description": "Lähtestab API võtmed ja juurkasutaja.",
-        "delete_server_title": "Kustuta server"
+        "language": "Keel",
+        "click_to_change_locale": "Klõpsake keelte loendi avamiseks"
     },
     "server": {
         "reboot_after_upgrade": "Taaskäivita pärast värskendust",
@@ -44,7 +44,19 @@
         "enable_ssh": "SSH lubamine",
         "allow_password_authentication": "Luba SSH-ga sisselogimine parooli kasutades",
         "enable_ssh_hint": "Luba juurdepääs serverile SSH kaudu",
-        "allow_password_authentication_hint": "Võimaldab kasutajatel SSH kaudu serveriga ühenduda, kasutades oma parooli (ei kehti superkasutajale)"
+        "allow_password_authentication_hint": "Võimaldab kasutajatel SSH kaudu serveriga ühenduda, kasutades oma parooli (ei kehti superkasutajale)",
+        "logs": "Serveri logid",
+        "filter_by_systemd_unit": "Filtreeri systemd üksuse järgi",
+        "all_units": "Kõik üksused",
+        "logs_empty": "Logisid veel pole",
+        "log_dialog": {
+            "metadata": "Metaandmed",
+            "cursor": "Kursor",
+            "priority": "Prioriteet",
+            "systemd_unit": "Systemd üksus",
+            "systemd_slice": "Systemd lõik",
+            "message": "Sõnum"
+        }
     },
     "ssh": {
         "root_subtitle": "Nende võtmete omanikud saavad serverisse täieliku juurdepääsu ja saavad sellega teha mida iganes. Lisage serverisse ainult omaenda võtmed.",
@@ -69,7 +81,7 @@
         "page2_backup_provider_title": "Varundamisteenuse pakkuja",
         "page2_backup_provider_text": "Mis juhtub, kui midagi juhtub teie serveriga? Kujutage ette häkkerirünnakut, juhuslikku andmete kustutamist või teenuse keeldumist? Teie andmed hoitakse turvaliselt teie varundusteenuse pakkuja juures. Need on turvaliselt krüpteeritud ja igal ajal ligipääsetavad teie serveri taastamiseks."
     },
-    "test": "ee-katse",
+    "test": "ee-test",
     "locale": "ee",
     "basis": {
         "providers": "Pakkujad",
@@ -84,22 +96,22 @@
         "settings": "Seaded",
         "password": "Parool",
         "create": "Lisa uus",
-        "confirmation": "Kinnitus",
+        "confirmation": "Kinnitamine",
         "cancel": "Tühista",
         "delete": "Kustuta",
         "close": "Sulge",
-        "connect": "Ühendama",
+        "connect": "Ühenda",
         "domain": "Domeen",
         "saving": "Salvestamine…",
         "username": "Kasutajanimi",
         "loading": "Laadimine…",
         "app_name": "SelfPrivacy",
-        "later": "Jätka seadistamist hiljem",
+        "later": "Käivita seadistamine hiljem",
         "connect_to_existing": "Mul on juba SelfPrivacy server!",
         "reset": "Lähtesta",
         "details": "Detailid",
         "no_data": "Andmed puuduvad",
-        "wait": "Oota",
+        "wait": "Laadimine",
         "remove": "Eemalda",
         "apply": "Rakenda",
         "done": "Tehtud",
@@ -107,7 +119,10 @@
         "alert": "Häire",
         "copied_to_clipboard": "Kopeeritud lõikelauale!",
         "please_connect": "Palun ühendage oma server, domeen ja DNS teenuse pakkuja, et alustada!",
-        "network_error": "Võrgu viga"
+        "network_error": "Võrgu viga",
+        "server_is_outdated": "See SelfPrivacy versioon nõuab API versiooni {versionConstraint}, kuid teie serveri versioon on {currentVersion}. Mõned funktsioonid ei tööta ja võivad ilmneda vead. Palun uuendage oma server.",
+        "error": "Viga",
+        "feature_unsupported_on_api_version": "See funktsioon on toetatud ainult serveri versioonis {versionConstraint}. Teie serveri versioon on {currentVersion}."
     },
     "more_page": {
         "configuration_wizard": "Seadistusviisard",
@@ -116,8 +131,28 @@
     },
     "console_page": {
         "title": "Konsool",
-        "waiting": "Ootab initsialiseerimist…",
-        "copy": "Kopeeri"
+        "copy": "Kopeeri",
+        "copy_raw": "Toores vastus",
+        "history_empty": "Andmeid veel pole",
+        "error": "Viga",
+        "rest_api_request": "REST API Taotlus",
+        "rest_api_response": "REST API Vastus",
+        "graphql_request": "GraphQL Taotlus",
+        "graphql_response": "GraphQL Vastus",
+        "logged_at": "Juhtus sisse",
+        "data": "Andmeid",
+        "errors": "Vead",
+        "error_path": "Faili tee",
+        "response_data": "Vastuse andmed",
+        "context": "Kontekst",
+        "operation": "Operatsioon",
+        "operation_type": "Operatsiooni tüüp",
+        "operation_name": "Operatsiooni nimi",
+        "variables": "Muutujad",
+        "error_locations": "Vigade asukohad",
+        "error_extensions": "Laiendused",
+        "request_data": "Päringuandmed",
+        "headers": "Päised"
     },
     "about_application_page": {
         "title": "Teave ja klienditugi",
@@ -150,7 +185,23 @@
         "cpu_title": "CPU kasutus",
         "network_title": "Võrgu kasutus",
         "in": "Sisse",
-        "out": "Välja"
+        "out": "Välja",
+        "memory": "Mälu kasutamine",
+        "view_usage_by_service": "Vaadake kasutust teenuse järgi",
+        "unsupported": "Ressursikasutuse graafikuid ei saa vaadata ilma serveripakkuja märgita.",
+        "system": "Süsteem",
+        "ssh_users": "SSH kasutajad",
+        "ram_usage": "Keskmine kasutus: {average}. Maksimaalne: {max}.",
+        "failed_to_load_memory_metrics": "Mälu kasutusandmeid ei saanud laadida. See võib olla ühenduse probleem või pole veel piisavalt andmeid.",
+        "cpu_chart_screen_reader_explanation": "See diagramm näitab protsessori kasutust viimase {period} jooksul. Viimane väärtus on {lastValue}%. Keskmine kasutus on {averageUsage}%. Maksimaalne kasutus oli {maxUsage}% kell {maxUsageTime}.",
+        "disk_chart_screen_reader_explanation": {
+            "beginning": "See diagramm näitab kettakasutust viimase {period} jooksul. ",
+            "disk": "Ketta {disk} kasutamine läks {beginningValue}%-lt {endValue}%-ni. "
+        },
+        "network_chart_screen_reader_explanation": "See diagramm näitab võrgu kasutust viimase {period} jooksul. Viimane väärtus on {lastValueIn} sissetulevat ja {lastValueOut} väljuvat. Keskmine kasutus on {averageUsageIn} sissetulevat ja {averageUsageOut} väljuvat. Maksimaalne sissetulev kasutus oli {maxUsageIn} kell {maxUsageTimeIn} ja maksimaalne väljuv kasutus oli {maxUsageOut} kell {maxUsageTimeOut}.",
+        "memory_chart_screen_reader_explanation": "See diagramm näitab mälu kasutust viimase {period} jooksul. Viimane väärtus on {lastValue}%. Keskmine kasutus on {averageUsage}%. Maksimaalne kasutus oli {maxUsage}% kell {maxUsageTime}.",
+        "loading": "Diagramm laadib…",
+        "disk_title": "Ketta kasutus"
     },
     "domain": {
         "card_title": "Domeen",
@@ -164,7 +215,9 @@
         "services_subtitle": "Iga teenuse jaoks on vajalikud \"A\" kirjed.",
         "email_title": "Elektrooniline post",
         "email_subtitle": "Kirjed turvaliseks e-kirja vahetamiseks vajalikud.",
-        "update_list": "Värskenda nimekirja"
+        "update_list": "Värskenda nimekirja",
+        "other_title": "Muud",
+        "other_subtitle": "Muud kirjed, mis on vajalikud SelfPrivacy tööks"
     },
     "backup": {
         "quota_subtitles": {
@@ -216,7 +269,7 @@
             "yearly_infinite": "Kõik iga-aastased varukoopiad säilitatakse"
         },
         "card_title": "Varundus",
-        "card_subtitle": "Halda oma varukoopiad",
+        "card_subtitle": "Viimane varundus oli {numericValue}{measurement} tagasi",
         "description": "Päästab teie päeva juhul, kui juhtub intsident: häkkerirünnak, serveri kustutamine jne.",
         "reupload_key": "Võtme sunnitud lähtestamine",
         "reuploaded_key": "Võti laaditi uuesti",
@@ -244,7 +297,7 @@
         "autobackup_period_disable": "Keela automaatne varundamine",
         "autobackup_set_period": "Määra periood",
         "backups_encryption_key": "Krüpteerimisvõti",
-        "backups_encryption_key_subtitle": "Hoidke seda kindlas kohas.",
+        "backups_encryption_key_subtitle": "Hoidke see turvalises kohas",
         "backups_encryption_key_copy": "Kopeerige krüpteerimisvõti",
         "backups_encryption_key_show": "Näita krüpteerimisvõtit",
         "backups_encryption_key_description": "Seda võtit kasutatakse teie varukoopiate krüptimiseks. Kui kaotate selle, ei saa te varukoopiaid taastada. Hoidke seda kindlas kohas, sest see on kasulik, kui peate kunagi varukoopiatest käsitsi taastama.",
@@ -281,7 +334,13 @@
         },
         "rotation_quotas_title": "Hetktõmmise pööramise Seaded",
         "set_rotation_quotas": "Määrake uued rotatsioonikvoodid",
-        "quotas_only_applied_to_autobackups": "Neid sätteid rakendatakse ainult automaatse varundamise korral. Käsitsi tehtud varukoopiaid ei kustutata."
+        "quotas_only_applied_to_autobackups": "Neid sätteid rakendatakse ainult automaatse varundamise korral. Käsitsi tehtud varukoopiaid ei kustutata.",
+        "measurement": {
+            "seconds": "sek",
+            "minutes": "min",
+            "hours": "t",
+            "days": "p"
+        }
     },
     "initializing": {
         "connect_to_server_provider_text": "API võtme abil saab SelfPrivacy rentida masina ja seadistada sellele oma serveri",
@@ -290,7 +349,7 @@
         "use_this_domain": "Kasutada seda domeeni?",
         "use_this_domain_text": "Esitatud võti annab juurdepääsu järgnevale domeenile",
         "select_provider_countries_title": "Saadaval olevad riigid",
-        "select_provider_countries_text_hetzner": "Saksamaa, Soome, Ameerika Ühendriigid",
+        "select_provider_countries_text_hetzner": "Saksamaa, Soome, Ameerika Ühendriigid, Singapur",
         "select_provider_countries_text_do": "Ameerika Ühendriigid, Holland, Singapur, Suurbritannia, Saksamaa, Kanada, India, Austraalia",
         "select_provider_price_title": "Keskm hind",
         "select_provider_price_free": "Tasuta",
@@ -301,9 +360,9 @@
         "select_provider_payment_text_do": "Krediitkaardid, Google Pay, PayPal",
         "select_provider_email_notice": "E-posti majutust uutele klientidele ei pakuta. Siiski saab selle lukust avada niipea, kui teete oma esimese makse.",
         "select_provider_site_button": "Külasta saiti",
-        "connect_to_server_provider": "Logi sisse ",
+        "connect_to_server_provider": "Logi sisse {provider}",
         "provider_bad_key_error": "Pakkuja API võti on kehtetu",
-        "could_not_connect": "Ühendust pakkuja juurde ei saanud.",
+        "could_not_connect": "Pakkujaga ei saanud ühendust luua.",
         "choose_location_type": "Kust soovite tellida oma serveri?",
         "choose_location_type_text": "Erinevad asukohad pakuvad erinevaid serverikonfiguratsioone, hindu ja ühenduse kiirust.",
         "locations_not_found": "Oih!",
@@ -329,7 +388,6 @@
         "save_domain": "Salvesta domeen",
         "final": "Viimane samm",
         "create_server": "Looge server",
-        "what": "Mida see tähendab?",
         "server_started": "Server on käivitatud. Nüüd toimub selle kontroll ja taaskäivitamine…",
         "server_created": "Server on loodud. DNS kontroll ja serveri käivitamine on pooleli…",
         "domain_critical_error": "Me ei saa sellele domeenile ühendust! Puudutage lisateabe lugemiseks…",
@@ -349,13 +407,14 @@
         },
         "create_master_account": "Loo põhikonto",
         "enter_username_and_password": "Sisesta kasutajanimi ja tugev parool",
-        "checks": "Kontrollid on lõpetatud\n{} otsas {}",
+        "checks": "Kontrollid on lõpetatud\n{done} otsas {total}",
         "connect_to_server": "Alustame serveriga.",
         "select_provider": "Valige järgmisest loendist mis tahes pakkuja, need kõik toetavad SelfPrivacy",
         "select_provider_notice": "\"Suhteliselt väikese\" all peame silmas masinat, millel on 2 tuuma CPU ja 2 gigabaiti muutmälu.",
         "until_the_next_check": "Kuni järgmise kontrollini: ",
         "check": "Kontrollima",
-        "one_more_restart": "Veel üks taaskäivitus turvasertifikaatide rakendamiseks."
+        "one_more_restart": "Veel üks taaskäivitus turvasertifikaatide rakendamiseks.",
+        "server_provider_email_unavailable": "E-post ei tööta selle teenusepakkujaga."
     },
     "developer_settings": {
         "ignore_tls_description": "Rakendus ei kontrolli TLS sertifikaate ühenduse loomisel serveriga.",
@@ -372,7 +431,16 @@
         "routing": "Rakenduse marsruutimine",
         "reset_onboarding": "Lähtestage liitumislüliti",
         "reset_onboarding_description": "Alguskuva uuesti kuvamiseks lähtestage liitumislüliti",
-        "cubit_statuses": "laadimise olekud"
+        "cubit_statuses": "laadimise olekud",
+        "tap_for_more_info": "Üksikasjade vaatamiseks klõpsake",
+        "server_type": "Serveri tüüp",
+        "server_volume_size": "Serveri helitugevuse suurus",
+        "server_volume_location": "Ladustamiskoht",
+        "server_ip": "Serveri IP",
+        "server_domain": "Serveri domeen",
+        "unknown": "Tundmatu",
+        "servers": "Serverid",
+        "server_volume_name": "Serveri köite nimi"
     },
     "not_ready_card": {
         "in_menu": "Server pole veel seadistatud. Palun lõpetage seadistamine kasutades seadistusviisardit edasiseks tööks."
@@ -386,7 +454,7 @@
         "status_ok": "Kettakasutus on OK",
         "status_error": "Vähene kettaruumi",
         "disk_usage": "{} kasutatud",
-        "disk_total": "{} Kokku · {}",
+        "disk_total": "{sizeTotal} Kokku · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -394,7 +462,7 @@
         "extend_volume_button": "Laiendage helitugevust",
         "extending_volume_price_info": "Hind sisaldab käibemaksu ja on prognoositud teie serveripakkuja esitatud hinnaandmete põhjal. Server taaskäivitatakse pärast suuruse muutmist.",
         "extending_volume_error": "Helitugevuse suurendamist ei saanud lähtestada.",
-        "extending_volume_modal_description": "Uuendage {} plaanile {} kuus.",
+        "extending_volume_modal_description": "Uuendage {size} plaanile {price} kuus.",
         "size": "Suurus",
         "price": "Hind",
         "data_migration_title": "Andmete migratsioon",
@@ -420,7 +488,15 @@
             "activating": "Aktiveerimine",
             "deactivating": "Deaktiveerimine",
             "reloading": "Taaskäivitamine"
-        }
+        },
+        "invalid_value_detected": "Tuvastatud vale väärtus. Palun muutke see.",
+        "update_job": "Uuenda ülesanne",
+        "logs": "Teenuse logid",
+        "settings": "Teenuse seaded",
+        "modified": "Muutatud",
+        "invalid_input": "Vigane sisend",
+        "create_job": "Loo ülesanne",
+        "wait_for_jobs": "Server on hõivatud teiste ülesannetega. Palun oodake, kuni need on lõpetatud."
     },
     "mail": {
         "login_info": "Kasutage kasutajanime ja parooli kasutajate vahekaardilt. IMAP port on 143 koos STARTTLS, SMTP port on 587 koos STARTTLS."
@@ -464,8 +540,11 @@
         "modal_confirmation_description": "Kui loote ühenduse vale serveriga, võite kaotada kõik oma andmed.",
         "modal_confirmation_dns_valid": "Vastupidine DNS on kehtiv",
         "modal_confirmation_dns_invalid": "Vastupidine DNS osutab teisele domeenile",
-        "modal_confirmation_ip_valid": "IP on sama, mis DNS kirjes",
-        "modal_confirmation_ip_invalid": "IP ei ole sama, mis DNS kirjes"
+        "modal_confirmation_ip_valid": "IP aadress ühtib DNS kirjes määratud aadressiga",
+        "modal_confirmation_ip_invalid": "IP aadress ei ühti DNS kirjes määratuga",
+        "login_later": "Logige hiljem sisse",
+        "server_provider_unknown": "Tundmatu serveri pakkuja",
+        "server_provider_unknown_description": "Teie serveri pakkujat ei tunta. Saate jätkata ilma API-tokensa sisestamata."
     },
     "video": {
         "login_info": "Konto pole vaja."
@@ -515,6 +594,14 @@
             "description": "Seadmel {} ei ole enam serverile juurdepääsu.",
             "no": "Tühista",
             "yes": "Tühistama"
+        },
+        "refresh_token_alert": {
+            "yes": "Kinnita",
+            "header": "Juurdepääsutunnuse uuendamine?",
+            "failed_to_refresh_token": "Märki ei saanud värskendada. Palun proovi uuesti.",
+            "description": "Selle seadme jaoks luuakse serveriga ühenduse loomiseks uus tunnus.",
+            "no": "Tühista",
+            "success_refresh_token": "Märgi värskendamine õnnestus."
         }
     },
     "recovery_key": {
@@ -535,7 +622,6 @@
         "key_replace_button": "Genereeri uus võti",
         "key_receiving_description": "Kirjutage see võti üles ja asetage turvalisse kohta. Seda kasutatakse täieliku juurdepääsu taastamiseks teie serverile:",
         "key_receiving_info": "Võtit ei näidata kunagi enam, kuid teil on võimalus asendada see teisega.",
-        "key_receiving_done": "Valmis!",
         "generation_error": "Taastevõtit ei õnnestunud luua. {}"
     },
     "jobs": {
@@ -566,7 +652,15 @@
         "start_server_upgrade": "Serveri värskenduse käivitamine",
         "change_auto_upgrade_settings": "Automaatse värskenduse seadete muutmine",
         "change_server_timezone": "Serveri ajavööndi muutmine",
-        "change_ssh_settings": "Muuda SSH seadeid"
+        "change_ssh_settings": "Muuda SSH seadeid",
+        "collect_nix_garbage": "Koguge süsteemi prügi",
+        "collect_nix_garbage_failed": "Süsteemi prügi kogumine ebaõnnestus",
+        "dns_records_changed": "DNS kirjed on uuendatud",
+        "failed_to_load_dns_records": "DNS kirjeid ei õnnestunud laadida",
+        "update_dns_records": "Uuenda DNS kirjeid",
+        "dns_records_did_not_change": "Muutusi pole vajalikud",
+        "ignored_due_to_failures": "Ebaõnnestumiste tõttu jäetud tähelepanuta",
+        "change_service_settings": "Muuda teenuse seadeid {}"
     },
     "validations": {
         "required": "Nõutud",
@@ -602,12 +696,41 @@
         "are_you_sure": "Kas olete kindel?",
         "purge_all_keys": "Kustutada kõik autentimisvõtmed?",
         "purge_all_keys_confirm": "Jah, kustuta kõik minu võtmed",
-        "delete_server_volume": "Kustutada server ja maht?",
         "reboot": "Taaskäivitage",
         "yes": "Jah",
         "no": "Ei"
     },
     "timer": {
         "sec": "{} sek"
+    },
+    "countries": {
+        "germany": "Saksamaa",
+        "netherlands": "Madalmaad",
+        "singapore": "Singapur",
+        "united_kingdom": "Ühendkuningriik",
+        "canada": "Kanada",
+        "india": "India",
+        "australia": "Austraalia",
+        "united_states": "Ameerika Ühendriigid",
+        "finland": "Soome"
+    },
+    "tokens": {
+        "title": "Pakkuja tokenid",
+        "description": "Need tokenid on salvestatud sellele seadmele ja neid kasutatakse SelfPrivacy ühendamiseks teie serveri pakkuja, DNS-pakkuja ja varundusteenuse pakkujaga.",
+        "server_provider_tokens": "Serveri pakkuja tokenid",
+        "dns_provider_tokens": "DNS pakkuja tokenid",
+        "backup_provider_tokens": "Varundusteenuse pakkuja tokenid",
+        "valid": "Kehtiv",
+        "invalid": "Kehtetu",
+        "no_access": "Ei oma ligipääsu seotud ressurssidele",
+        "loading": "Tokeni oleku laadimine",
+        "used_by": "Kasutatakse {servers}.",
+        "check_again": "Kontrollige uuesti",
+        "no_tokens": "Tokenid puuduvad",
+        "server_without_token": "{server_domain} ei oma tokenit {provider} jaoks.",
+        "tap_to_add_token": "Koputage siia, et lisada token",
+        "add_server_provider_token": "Lisa serveri pakkuja token",
+        "server_provider_unknown": "Tundmatu serveri pakkuja",
+        "server_provider_unknown_description": "Teie serveri pakkujat ei toetata selle rakenduse versioonis."
     }
 }

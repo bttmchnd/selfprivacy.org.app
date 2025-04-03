@@ -33,6 +33,12 @@ query GetApiJobs {
   }
 }
 
+subscription JobUpdates {
+  jobUpdates {
+    ...basicApiJobsFields
+  }
+}
+
 mutation RemoveJob($jobId: String!) {
   jobs {
     removeJob(jobId: $jobId) {
@@ -71,6 +77,17 @@ mutation RunSystemRollback {
 mutation RunSystemUpgrade {
   system {
     runSystemUpgrade {
+      ...basicMutationReturnFields
+      job {
+        ...basicApiJobsFields
+      }
+    }
+  }
+}
+
+mutation NixCollectGarbage {
+  system {
+    nixCollectGarbage {
       ...basicMutationReturnFields
       job {
         ...basicApiJobsFields

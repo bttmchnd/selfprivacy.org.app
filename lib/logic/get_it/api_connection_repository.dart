@@ -6,8 +6,10 @@ import 'package:pub_semver/pub_semver.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/config/hive_config.dart';
 import 'package:selfprivacy/logic/api_maps/graphql_maps/server_api/server_api.dart';
+import 'package:selfprivacy/logic/get_it/resources_model.dart';
 import 'package:selfprivacy/logic/models/auto_upgrade_settings.dart';
 import 'package:selfprivacy/logic/models/backup.dart';
+import 'package:selfprivacy/logic/models/hive/email_password_metadata.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
 import 'package:selfprivacy/logic/models/hive/server_domain.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
@@ -42,6 +44,9 @@ class ApiConnectionRepository {
   ConnectionStatus get currentConnectionStatus => connectionStatus;
 
   Timer? _timer;
+
+  StreamSubscription<List<ServerJob>>? _serverJobsStreamSubscription;
+  DateTime? _jobsStreamDisconnectTime;
 
   Future<void> removeServerJob(final String uid) async {
     await api.removeApiJob(uid);
@@ -83,18 +88,44 @@ class ApiConnectionRepository {
         .any((final User u) => u.login == user.login && u.isFoundOnServer)) {
       return (false, 'users.user_already_exists'.tr());
     }
-    final String? password = user.password;
-    if (password == null) {
-      return (false, 'users.could_not_create_user'.tr());
-    }
+
     // If API returned error, do nothing
-    final GenericResult<User?> result =
-        await api.createUser(user.login, password);
+    final GenericResult<User?> result = await api.createUser(
+      user.login,
+      user.displayName,
+      user.directmemberof,
+    );
+
     if (result.data == null) {
       return (false, result.message ?? 'users.could_not_create_user'.tr());
     }
 
     _apiData.users.data?.add(result.data!);
+    _apiData.users.invalidate();
+
+    return (true, result.message ?? 'basis.done'.tr());
+  }
+
+  Future<(bool, String)> updateUser(final User user) async {
+    final List<User>? loadedUsers = _apiData.users.data;
+    if (loadedUsers == null) {
+      return (false, 'basis.network_error'.tr());
+    }
+
+    final GenericResult<User?> result = await api.updateUser(
+      user.login,
+      user.displayName,
+      user.directmemberof,
+    );
+
+    if (result.data == null) {
+      return (false, result.message ?? 'users.could_not_update_user');
+    }
+
+    // Update the user instance in the cache
+    final int index =
+        loadedUsers.indexWhere((final User u) => u.login == user.login);
+    loadedUsers[index] = result.data!;
     _apiData.users.invalidate();
 
     return (true, result.message ?? 'basis.done'.tr());
@@ -107,7 +138,7 @@ class ApiConnectionRepository {
     }
     // If user is primary or root, don't delete
     if (user.type != UserType.normal) {
-      return (false, 'users.could_not_delete_user'.tr());
+      return (false, 'users.user_delete_protected'.tr());
     }
     final GenericResult result = await api.deleteUser(user.login);
     if (result.success && result.data) {
@@ -122,27 +153,60 @@ class ApiConnectionRepository {
     return (true, result.message ?? 'basis.done'.tr());
   }
 
-  Future<(bool, String)> changeUserPassword(
+  // url and error message
+  Future<(Uri?, String)> generatePasswordResetLink(
     final User user,
-    final String newPassword,
   ) async {
+    String errorMessage = 'users.user_modify_protected'.tr();
     if (user.type == UserType.root) {
-      return (false, 'users.could_not_change_password'.tr());
+      return (null, errorMessage);
     }
-    final GenericResult<User?> result = await api.updateUser(
+    final GenericResult<String?> result =
+        await api.generatePasswordResetLink(user.login);
+
+    // check if got valid url
+    final uri = Uri.tryParse(result.data ?? '');
+    if (uri == null || uri.scheme.isEmpty) {
+      errorMessage =
+          result.message ?? 'users.could_not_generate_password_link'.tr();
+      return (null, errorMessage);
+    }
+
+    return (uri, result.message ?? 'basis.done'.tr());
+  }
+
+  Future<(bool, String)> deleteEmailPassword(
+    final User user,
+    final String uuid,
+  ) async {
+    final GenericResult<bool> result = await api.deleteEmailPassword(
       user.login,
-      newPassword,
+      uuid,
     );
-    if (result.data == null) {
-      getIt<NavigationService>().showSnackBar(
-        result.message ?? 'users.could_not_change_password'.tr(),
-      );
-      return (
-        false,
-        result.message ?? 'users.could_not_change_password'.tr(),
-      );
+    if (result.success && result.data) {
+      // Find a user and delete the email password with a given uuid
+      final List<User>? loadedUsers = _apiData.users.data;
+      if (loadedUsers != null) {
+        final int index =
+            loadedUsers.indexWhere((final User u) => u.login == user.login);
+        if (index != -1) {
+          final User updatedUser = loadedUsers[index].copyWith(
+            emailPasswordMetadata: loadedUsers[index]
+                .emailPasswordMetadata
+                ?.where(
+                  (final EmailPasswordMetadata metadata) =>
+                      metadata.uuid != uuid,
+                )
+                .toList(),
+          );
+          loadedUsers[index] = updatedUser;
+        }
+      }
+      _apiData.users.invalidate();
+      return (true, result.message ?? 'basis.done'.tr());
+    } else {
+      return (false, result.message ?? 'jobs.generic_error'.tr());
     }
-    return (true, result.message ?? 'basis.done'.tr());
   }
 
   Future<(bool, String)> addSshKey(
@@ -223,17 +287,39 @@ class ApiConnectionRepository {
 
   Future<(bool, String)> setSshSettings(
     final bool enable,
-    final bool passwordAuthentication,
   ) async {
     final GenericResult<SshSettings?> result = await api.setSshSettings(
       SshSettings(
         enable: enable,
-        passwordAuthentication: passwordAuthentication,
       ),
     );
     _apiData.settings.invalidate();
     if (result.data != null) {
       return (true, result.message ?? 'basis.done'.tr());
+    } else {
+      return (false, result.message ?? 'jobs.generic_error'.tr());
+    }
+  }
+
+  Future<(bool, String)> setServiceConfiguration(
+    final String serviceId,
+    final Map<String, dynamic> settings,
+  ) async {
+    final GenericResult result =
+        await api.setServiceConfiguration(serviceId, settings);
+    _apiData.services.invalidate();
+    if (result.success) {
+      return (true, result.message ?? 'basis.done'.tr());
+    } else {
+      return (false, result.message ?? 'jobs.generic_error'.tr());
+    }
+  }
+
+  Future<(bool, String)> refreshDeviceToken() async {
+    final GenericResult<String> result = await api.refreshDeviceApiToken();
+    _apiData.devices.invalidate();
+    if (result.success) {
+      return (true, result.data);
     } else {
       return (false, result.message ?? 'jobs.generic_error'.tr());
     }
@@ -246,14 +332,12 @@ class ApiConnectionRepository {
   }
 
   ServerHostingDetails? get serverDetails =>
-      getIt<ApiConfigModel>().serverDetails;
-  ServerDomain? get serverDomain => getIt<ApiConfigModel>().serverDomain;
+      getIt<ResourcesModel>().serverDetails;
+  ServerDomain? get serverDomain => getIt<ResourcesModel>().serverDomain;
 
   void init() async {
-    final serverDetails = getIt<ApiConfigModel>().serverDetails;
-    final hasFinalChecked =
-        box.get(BNames.hasFinalChecked, defaultValue: false);
-    if (serverDetails == null || !hasFinalChecked) {
+    final serverDetails = getIt<ResourcesModel>().serverDetails;
+    if (serverDetails == null) {
       return;
     }
     connectionStatus = ConnectionStatus.reconnecting;
@@ -274,6 +358,17 @@ class ApiConnectionRepository {
     connectionStatus = ConnectionStatus.connected;
     _connectionStatusStream.add(connectionStatus);
 
+    if (VersionConstraint.parse(wsJobsUpdatesSupportedVersion)
+        .allows(Version.parse(apiVersion))) {
+      _serverJobsStreamSubscription = api
+          .getServerJobsStream(onConnectionLost: _handleWebsocketDisconnect)
+          .listen((final List<ServerJob> jobs) {
+        _apiData.serverJobs.data = jobs;
+        _dataStream.add(_apiData);
+        _jobsStreamDisconnectTime = null;
+      });
+    }
+
     // Use timer to periodically check for new jobs
     _timer = Timer.periodic(
       const Duration(seconds: 10),
@@ -281,28 +376,54 @@ class ApiConnectionRepository {
     );
   }
 
+  void clear() async {
+    connectionStatus = ConnectionStatus.nonexistent;
+    _connectionStatusStream.add(connectionStatus);
+    _timer?.cancel();
+    await _serverJobsStreamSubscription?.cancel();
+  }
+
+  static const String wsJobsUpdatesSupportedVersion = '>=3.3.0';
+
+  bool _isForceServerJobsRefetchRequired() {
+    if (_serverJobsStreamSubscription == null) {
+      return true;
+    }
+    return _apiData.serverJobs.data == null ||
+        (_jobsStreamDisconnectTime != null &&
+            DateTime.now().difference(_jobsStreamDisconnectTime!) <
+                const Duration(seconds: 120));
+  }
+
+  Future<Duration?>? _handleWebsocketDisconnect(
+    final int? code,
+    final String? reason,
+  ) {
+    _jobsStreamDisconnectTime = DateTime.now();
+    return null;
+  }
+
   Future<void> _refetchEverything(final Version version) async {
-    await _apiData.serverJobs
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.backups
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.backupConfig
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.services
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.volumes
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.recoveryKeyStatus
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.devices
-        .refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.users.refetchData(version, () => _dataStream.add(_apiData));
-    await _apiData.settings
-        .refetchData(version, () => _dataStream.add(_apiData));
+    await Future.wait([
+      if (_isForceServerJobsRefetchRequired())
+        _apiData.serverJobs
+            .refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.services.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.users.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.groups.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.volumes.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.settings.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.recoveryKeyStatus
+          .refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.devices.refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.backupConfig
+          .refetchData(version, () => _dataStream.add(_apiData)),
+      _apiData.backups.refetchData(version, () => _dataStream.add(_apiData)),
+    ]);
   }
 
   Future<void> reload(final Timer? timer) async {
-    final serverDetails = getIt<ApiConfigModel>().serverDetails;
+    final serverDetails = getIt<ResourcesModel>().serverDetails;
     if (serverDetails == null) {
       return;
     }
@@ -362,6 +483,10 @@ class ApiData {
         users = ApiDataElement<List<User>>(
           fetchData: () async => api.getAllUsers(),
         ),
+        groups = ApiDataElement<List<String>>(
+          fetchData: () async => api.getAllGroups(),
+          requiredApiVersion: '>=3.6.0',
+        ),
         settings = ApiDataElement<SystemSettings>(
           fetchData: () async => api.getSystemSettings(),
           ttl: 600,
@@ -376,6 +501,7 @@ class ApiData {
   ApiDataElement<RecoveryKeyStatus> recoveryKeyStatus;
   ApiDataElement<List<ApiToken>> devices;
   ApiDataElement<List<User>> users;
+  ApiDataElement<List<String>> groups;
   ApiDataElement<SystemSettings> settings;
 }
 

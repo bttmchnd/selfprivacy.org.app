@@ -22,7 +22,6 @@
         "try_again": "Skúsiť ešte raz?",
         "purge_all_keys": "Vymazať všetky autorizačné kľúče?",
         "purge_all_keys_confirm": "Áno, vyčistiť všetky moje tokeny",
-        "delete_server_volume": "Odstrániť server a úložisko?",
         "reboot": "Reštartovať"
     },
     "jobs": {
@@ -92,7 +91,6 @@
     },
     "console_page": {
         "title": "Konzola",
-        "waiting": "Čakáme na inicializáciu…",
         "copy": "Kopírovať"
     },
     "about_application_page": {
@@ -103,15 +101,13 @@
     },
     "application_settings": {
         "title": "Nastavenia aplikácie",
+        "system_theme_mode_description": "Použitie svetlej alebo tmavej témy v závislosti od nastavení systému",
+        "system_theme_mode_title": "Systémová predvolená téma",
         "dark_theme_title": "Temná téma",
-        "dark_theme_description": "Zmeniť tému aplikácie",
+        "change_application_theme": "Zmeniť tému aplikácie",
+        "dangerous_settings": "Nebezpečné nastavenia",
         "reset_config_title": "Resetovať nastavenia aplikácie",
-        "reset_config_description": "Resetovať kľúče API a užívateľa root.",
-        "delete_server_title": "Zmazať server",
-        "delete_server_description": "Tým sa odstráni váš server. Už nebude prístupným.",
-        "system_dark_theme_description": "Použitie svetlej alebo tmavej témy v závislosti od nastavení systému",
-        "system_dark_theme_title": "Systémová predvolená téma",
-        "dangerous_settings": "Nebezpečné nastavenia"
+        "reset_config_description": "Resetovať kľúče API a užívateľa root."
     },
     "ssh": {
         "title": "Kľúče SSH",
@@ -221,7 +217,7 @@
         "status_ok": "Disk je v poriadku",
         "status_error": "Málo miesta na disku",
         "disk_usage": "Využité {}",
-        "disk_total": "{} celkove · {}",
+        "disk_total": "{sizeTotal} celkove · {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -253,7 +249,6 @@
         "save_domain": "Uložiť doménu",
         "final": "Posledný krok",
         "create_server": "Vytvoriť server",
-        "what": "Čo to znamená?",
         "server_rebooted": "Server bol reštartovaný. Čaká sa na posledné overenie…",
         "server_started": "Server spustený. Teraz bude overený a reštartovaný…",
         "server_created": "Server bol vytvorený. Prebieha kontrola DNS a spúšťanie servera…",
@@ -271,7 +266,7 @@
         "select_provider_payment_text_hetzner": "Bankové karty, SWIFT, SEPA, PayPal",
         "select_provider_payment_text_do": "Bankové karty, Google Pay, PayPal",
         "select_provider_site_button": "Navštíviť stránku",
-        "connect_to_server_provider": "Prihlásiť sa v ",
+        "connect_to_server_provider": "Prihlásiť sa v {provider}",
         "connect_to_server_provider_text": "S API tokenom si SelfPrivacy bude môcť prenajať stroj a nastaviť na ňom váš server",
         "how": "Ako získať token API",
         "provider_bad_key_error": "Kľúč API poskytovateľa je neplatný",
@@ -289,7 +284,7 @@
         "select_dns": "Teraz vyberme poskytovateľa DNS",
         "use_this_domain": "Chcete použiť túto doménu?",
         "create_master_account": "Vytvorte hlavný účet",
-        "checks": "Kontroly boli ukončené\n{} z {}",
+        "checks": "Kontroly boli ukončené\n{done} z {total}",
         "steps": {
             "nixos_installation": "Inštalácia NixOS",
             "hosting": "Hosting",
@@ -419,7 +414,6 @@
         "key_creation_date": "Vytvorený {}",
         "key_replace_button": "Vygenerovať nový kľúč",
         "key_receiving_info": "Tento kľúč sa už nebude zobrazovať, ale môžete ho nahradiť novým.",
-        "key_receiving_done": "Hotovo!",
         "generation_error": "Nepodarilo sa vygenerovať kľúč. {}"
     },
     "timer": {

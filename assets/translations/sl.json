@@ -25,16 +25,18 @@
         "username": "Uporabniško ime",
         "loading": "Nalaganje…",
         "later": "Preskočite in prilagodite pozneje",
-        "connect_to_existing": "Preskočite in prilagodite pozneje",
+        "connect_to_existing": "Že imam SelfPrivacy strežnik!",
         "reset": "Ponastavitev",
         "details": "Podrobne informacije",
         "no_data": "Ni podatkov",
-        "wait": "Prenesi",
+        "wait": "Se prenaša",
         "remove": "Izbriši",
         "apply": "Uporabi",
         "done": "Končano",
         "continue": "Nadaljuj",
-        "alert": "Opozorilo"
+        "alert": "Opozorilo",
+        "error": "Napaka",
+        "network_error": "Omrežna napaka"
     },
     "more_page": {
         "onboarding": "Pozdravi",
@@ -43,25 +45,47 @@
     },
     "console_page": {
         "title": "Konzole",
-        "waiting": "Čakanje na inicializacijo…",
-        "copy": "Kopiraj"
+        "copy": "Kopiraj",
+        "request_data": "Zahtevaj podatke",
+        "error": "Napaka",
+        "data": "Podatki",
+        "errors": "Napake",
+        "context": "Kontekst",
+        "history_empty": "Ni še podatkov",
+        "graphql_request": "GraphQL zahteva",
+        "rest_api_request": "REST API zahteva"
     },
     "about_application_page": {
-        "title": "O dodatku",
+        "title": "Več o aplikaciji in podpora",
         "api_version_text": "Različica API strežnika",
         "privacy_policy": "Pravilnik o zasebnosti",
-        "application_version_text": "Različica aplikacije"
+        "application_version_text": "Različica aplikacije",
+        "matrix_channel": "Matrix kanal",
+        "telegram_channel": "Telegram kanal",
+        "get_support": "Podpora",
+        "matrix_support_chat": "Matrix podporni kanal",
+        "telegram_support_chat": "Telegram podporni kanal",
+        "contribute": "Prispevaj",
+        "email_support": "Podpora preko elektronske pošte",
+        "bug_report": "Prijavi napako",
+        "help_translate": "Pomagaj nam prevesti",
+        "website": "Naša spletna stran",
+        "documentation": "Dokumentacija",
+        "versions": "Različice",
+        "open_source_licenses": "Odprtokodne licence",
+        "links": "Povezave"
     },
     "application_settings": {
-        "dark_theme_title": "Temna tema",
         "title": "Nastavitve aplikacije",
-        "system_dark_theme_title": "Privzeta tema sistema",
-        "system_dark_theme_description": "Uporaba svetle ali temne teme glede na sistemske nastavitve",
-        "dark_theme_description": "Spreminjanje barvne teme",
+        "system_theme_mode_title": "Privzeta tema sistema",
+        "system_theme_mode_description": "Uporaba svetle ali temne teme glede na sistemske nastavitve",
+        "dark_theme_title": "Temna tema",
+        "change_application_theme": "Spreminjanje barvne teme",
         "dangerous_settings": "Nevarne nastavitve",
         "reset_config_title": "Ponastavitev konfiguracije aplikacije",
-        "delete_server_title": "Brisanje strežnika",
-        "delete_server_description": "To dejanje povzroči izbris strežnika. Nato bo nedosegljiv."
+        "language": "Jezik",
+        "click_to_change_locale": "Klikni za prikaz seznama jezikov",
+        "reset_config_description": "Ponastavi API ključe in root uporabnika."
     },
     "onboarding": {
         "page1_title": "Digitalna neodvisnost je na voljo vsem",
@@ -116,10 +140,10 @@
         "title": "Ključi SSH",
         "create": "Dodajanje ključa SSH",
         "delete": "Odstranitev ključa SSH",
-        "delete_confirm_question": "Ali ste prepričani, da želite izbrisati naslednjo tipko?",
+        "delete_confirm_question": "Ali ste prepričani, da želite izbrisati SSH ključ?",
         "no_key_name": "Ključ brez imena",
         "root_title": "To so ključi superuporabnika",
-        "input_label": "Javni ključ ED25519 ali RSA"
+        "input_label": "Javni ED25519, ECDSA ali RSA ključ"
     },
     "domain": {
         "screen_title": "Domena in DNS",
@@ -165,7 +189,7 @@
         "status_ok": "Uporaba diska je v redu",
         "status_error": "Malo prostora na disku",
         "disk_usage": "{} uporablja se",
-        "disk_total": "{} skupaj - {}",
+        "disk_total": "{sizeTotal} skupaj - {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -206,5 +230,10 @@
     },
     "git": {
         "login_info": "Na spletnem mestu morate ustvariti račun. Prvi uporabnik bo postal administrator."
+    },
+    "initializing": {
+        "select_provider_site_button": "Obišči stran",
+        "connect_to_server_provider": "Zdaj se prijavi pri {provider}",
+        "server_provider_email_unavailable": "Elektronska pošta ne bo delovala s tem ponudnikom."
     }
 }

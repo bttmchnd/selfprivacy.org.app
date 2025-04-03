@@ -1,19 +1,18 @@
 import 'dart:async';
-import 'dart:developer';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
-import 'package:selfprivacy/logic/models/message.dart';
+import 'package:selfprivacy/logic/models/console_log.dart';
+import 'package:selfprivacy/utils/app_logger.dart';
 
 abstract class RestApiMap {
+  static final log = const AppLogger(name: 'rest_api_map').log;
+
   Future<Dio> getClient({final BaseOptions? customOptions}) async {
     final Dio dio = Dio(customOptions ?? (await options));
-    if (hasLogger) {
-      dio.interceptors.add(PrettyDioLogger());
-    }
     dio.interceptors.add(ConsoleInterceptor());
     dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -27,14 +26,13 @@ abstract class RestApiMap {
 
     dio.interceptors.add(
       InterceptorsWrapper(
-        onError: (final DioException e, final ErrorInterceptorHandler handler) {
-          print(e.requestOptions.path);
-          print(e.requestOptions.data);
+        onError: (
+          final DioException exception,
+          final ErrorInterceptorHandler handler,
+        ) {
+          log('got dio exception:', error: exception);
 
-          print(e.message);
-          print(e.response);
-
-          return handler.next(e);
+          return handler.next(exception);
         },
       ),
     );
@@ -57,8 +55,8 @@ abstract class RestApiMap {
 }
 
 class ConsoleInterceptor extends InterceptorsWrapper {
-  void addMessage(final Message message) {
-    getIt.get<ConsoleModel>().addMessage(message);
+  void addConsoleLog(final ConsoleLog message) {
+    getIt.get<ConsoleModel>().log(message);
   }
 
   @override
@@ -66,12 +64,12 @@ class ConsoleInterceptor extends InterceptorsWrapper {
     final RequestOptions options,
     final RequestInterceptorHandler handler,
   ) async {
-    addMessage(
-      RestApiRequestMessage(
-        method: options.method,
-        data: options.data.toString(),
-        headers: options.headers,
+    addConsoleLog(
+      RestApiRequestConsoleLog(
         uri: options.uri,
+        method: options.method,
+        headers: options.headers,
+        data: jsonEncode(options.data),
       ),
     );
     return super.onRequest(options, handler);
@@ -82,12 +80,12 @@ class ConsoleInterceptor extends InterceptorsWrapper {
     final Response response,
     final ResponseInterceptorHandler handler,
   ) async {
-    addMessage(
-      RestApiResponseMessage(
+    addConsoleLog(
+      RestApiResponseConsoleLog(
+        uri: response.realUri,
         method: response.requestOptions.method,
         statusCode: response.statusCode,
-        data: response.data.toString(),
-        uri: response.realUri,
+        data: jsonEncode(response.data),
       ),
     );
     return super.onResponse(
@@ -102,11 +100,20 @@ class ConsoleInterceptor extends InterceptorsWrapper {
     final ErrorInterceptorHandler handler,
   ) async {
     final Response? response = err.response;
-    log(err.toString());
-    addMessage(
-      Message.warn(
-        text:
-            'response-uri: ${response?.realUri}\ncode: ${response?.statusCode}\ndata: ${response?.toString()}\n',
+
+    String responseEncoded = '';
+    try {
+      responseEncoded = jsonEncode(response);
+    } catch (e) {
+      responseEncoded = response?.statusMessage ?? responseEncoded;
+    }
+
+    addConsoleLog(
+      ManualConsoleLog.warning(
+        customTitle: 'RestAPI error',
+        content: '"uri": "${response?.realUri}",\n'
+            '"status_code": ${response?.statusCode},\n'
+            '"response": $responseEncoded',
       ),
     );
     return super.onError(err, handler);

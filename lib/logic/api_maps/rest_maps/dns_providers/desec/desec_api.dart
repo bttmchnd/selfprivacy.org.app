@@ -1,22 +1,24 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/api_maps/generic_result.dart';
 import 'package:selfprivacy/logic/api_maps/rest_maps/rest_api_map.dart';
 import 'package:selfprivacy/logic/models/json/dns_providers/desec_dns_info.dart';
 
 class DesecApi extends RestApiMap {
   DesecApi({
+    this.token = '',
     this.hasLogger = false,
     this.isWithToken = true,
     this.customToken,
-  });
+  }) : assert(isWithToken ? token.isNotEmpty : true);
+
   @override
   final bool hasLogger;
   @override
   final bool isWithToken;
 
+  final String token;
   final String? customToken;
 
   @override
@@ -27,8 +29,7 @@ class DesecApi extends RestApiMap {
       responseType: ResponseType.json,
     );
     if (isWithToken) {
-      final String? token = getIt<ApiConfigModel>().dnsProviderKey;
-      assert(token != null);
+      assert(token.isNotEmpty);
       options.headers = {'Authorization': 'Token $token'};
     }
 
@@ -48,7 +49,7 @@ class DesecApi extends RestApiMap {
   Future<GenericResult<bool>> isApiTokenValid(final String token) async {
     bool isValid = false;
     Response? response;
-    String message = '';
+    String? message;
     final Dio client = await getClient();
     try {
       response = await client.get(
@@ -77,9 +78,12 @@ class DesecApi extends RestApiMap {
       );
     }
 
+    message = response.statusMessage;
+
     if (response.statusCode == HttpStatus.ok) {
       isValid = true;
     } else if (response.statusCode == HttpStatus.unauthorized) {
+      message = 'initializing.provider_bad_key_error';
       isValid = false;
     } else {
       throw Exception('code: ${response.statusCode}');
@@ -88,7 +92,7 @@ class DesecApi extends RestApiMap {
     return GenericResult(
       data: isValid,
       success: true,
-      message: response.statusMessage,
+      message: message,
     );
   }
 
@@ -154,7 +158,7 @@ class DesecApi extends RestApiMap {
     return GenericResult(success: true, data: null);
   }
 
-  Future<GenericResult<void>> removeSimilarRecords({
+  Future<GenericResult<void>> putRecords({
     required final String domainName,
     required final List<DesecDnsRecord> records,
   }) async {

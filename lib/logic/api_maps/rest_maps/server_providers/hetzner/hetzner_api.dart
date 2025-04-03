@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/api_maps/generic_result.dart';
 import 'package:selfprivacy/logic/api_maps/rest_maps/rest_api_map.dart';
 import 'package:selfprivacy/logic/api_maps/tls_options.dart';
@@ -12,16 +11,17 @@ import 'package:selfprivacy/utils/password_generator.dart';
 
 class HetznerApi extends RestApiMap {
   HetznerApi({
-    this.region,
+    this.token = '',
     this.hasLogger = true,
     this.isWithToken = true,
-  });
+  }) : assert(isWithToken ? token.isNotEmpty : true);
+
   @override
   bool hasLogger;
   @override
   bool isWithToken;
 
-  final String? region;
+  final String token;
 
   @override
   BaseOptions get options {
@@ -31,8 +31,7 @@ class HetznerApi extends RestApiMap {
       responseType: ResponseType.json,
     );
     if (isWithToken) {
-      final String? token = getIt<ApiConfigModel>().serverProviderKey;
-      assert(token != null);
+      assert(token.isNotEmpty);
       options.headers = {'Authorization': 'Bearer $token'};
     }
 
@@ -84,6 +83,7 @@ class HetznerApi extends RestApiMap {
     required final int volumeId,
     required final String serverType,
     required final String? customSshKey,
+    required final String region,
   }) async {
     final String stagingAcme = TlsOptions.stagingAcme ? 'true' : 'false';
     Response? serverCreateResponse;
@@ -110,7 +110,7 @@ class HetznerApi extends RestApiMap {
             'bash 2>&1 | tee /root/nixos-infect.log',
         'labels': {},
         'automount': true,
-        'location': region!,
+        'location': region,
       };
       print('Decoded data: $data');
 
@@ -194,7 +194,7 @@ class HetznerApi extends RestApiMap {
   Future<GenericResult<bool>> isApiTokenValid(final String token) async {
     bool isValid = false;
     Response? response;
-    String message = '';
+    String? message;
     final Dio client = await getClient();
     try {
       response = await client.get(
@@ -222,9 +222,12 @@ class HetznerApi extends RestApiMap {
       );
     }
 
+    message = response.statusMessage;
+
     if (response.statusCode == HttpStatus.ok) {
       isValid = true;
     } else if (response.statusCode == HttpStatus.unauthorized) {
+      message = 'initializing.provider_bad_key_error';
       isValid = false;
     } else {
       throw Exception('code: ${response.statusCode}');
@@ -233,7 +236,7 @@ class HetznerApi extends RestApiMap {
     return GenericResult(
       data: isValid,
       success: true,
-      message: response.statusMessage,
+      message: message,
     );
   }
 
@@ -322,7 +325,9 @@ class HetznerApi extends RestApiMap {
     return GenericResult(success: true, data: null);
   }
 
-  Future<GenericResult<HetznerPricing?>> getPricing() async {
+  Future<GenericResult<HetznerPricing?>> getPricing({
+    required final String region,
+  }) async {
     HetznerPricing? pricing;
 
     final Response pricingResponse;
@@ -337,14 +342,14 @@ class HetznerApi extends RestApiMap {
       for (final primaryIp in primaryIps) {
         if (primaryIp['type'] == 'ipv4') {
           for (final primaryIpPrice in primaryIp['prices']) {
-            if (primaryIpPrice['location'] == region!) {
+            if (primaryIpPrice['location'] == region) {
               ipPrice = primaryIpPrice['price_monthly']['gross'];
             }
           }
         }
       }
       pricing = HetznerPricing(
-        region!,
+        region,
         double.parse(volumePrice),
         double.parse(ipPrice!),
       );
@@ -391,7 +396,10 @@ class HetznerApi extends RestApiMap {
     );
   }
 
-  Future<GenericResult<HetznerVolume?>> createVolume(final int gb) async {
+  Future<GenericResult<HetznerVolume?>> createVolume({
+    required final int gb,
+    required final String region,
+  }) async {
     Response? createVolumeResponse;
     HetznerVolume? volume;
     final Dio client = await getClient();

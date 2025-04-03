@@ -24,6 +24,25 @@ mixin UsersApi on GraphQLApiMap {
     return users;
   }
 
+  Future<List<String>> getAllGroups() async {
+    QueryResult<Query$AllGroups> response;
+    List<String> groups = [];
+    try {
+      final GraphQLClient client = await getClient();
+      response = await client.query$AllGroups();
+      if (response.hasException) {
+        print(response.exception.toString());
+      }
+      groups = response.parsedData?.groups.allGroups
+              .map<String>((final group) => group.name)
+              .toList() ??
+          [];
+    } catch (e) {
+      print(e);
+    }
+    return groups;
+  }
+
   Future<User?> getUser(final String login) async {
     QueryResult<Query$GetUser> response;
     User? user;
@@ -47,12 +66,17 @@ mixin UsersApi on GraphQLApiMap {
 
   Future<GenericResult<User?>> createUser(
     final String username,
-    final String password,
+    final String? displayName,
+    final List<String>? directmemberof,
   ) async {
     try {
       final GraphQLClient client = await getClient();
       final variables = Variables$Mutation$CreateUser(
-        user: Input$UserMutationInput(username: username, password: password),
+        user: Input$UserMutationInput(
+          username: username,
+          displayName: displayName,
+          directmemberof: directmemberof,
+        ),
       );
       final mutation = Options$Mutation$CreateUser(variables: variables);
       final response = await client.mutate$CreateUser(mutation);
@@ -62,6 +86,41 @@ mixin UsersApi on GraphQLApiMap {
         message: response.parsedData?.users.createUser.message,
         data: response.parsedData?.users.createUser.user != null
             ? User.fromGraphQL(response.parsedData!.users.createUser.user!)
+            : null,
+      );
+    } catch (e) {
+      print(e);
+      return GenericResult(
+        success: false,
+        code: 0,
+        message: e.toString(),
+        data: null,
+      );
+    }
+  }
+
+  Future<GenericResult<User?>> updateUser(
+    final String username,
+    final String? displayName,
+    final List<String>? directmemberof,
+  ) async {
+    try {
+      final GraphQLClient client = await getClient();
+      final variables = Variables$Mutation$UpdateUser(
+        user: Input$UserMutationInput(
+          username: username,
+          displayName: displayName,
+          directmemberof: directmemberof,
+        ),
+      );
+      final mutation = Options$Mutation$UpdateUser(variables: variables);
+      final response = await client.mutate$UpdateUser(mutation);
+      return GenericResult(
+        success: true,
+        code: response.parsedData?.users.updateUser.code ?? 500,
+        message: response.parsedData?.users.updateUser.message,
+        data: response.parsedData?.users.updateUser.user != null
+            ? User.fromGraphQL(response.parsedData!.users.updateUser.user!)
             : null,
       );
     } catch (e) {
@@ -95,36 +154,6 @@ mixin UsersApi on GraphQLApiMap {
         data: false,
         success: false,
         code: 500,
-        message: e.toString(),
-      );
-    }
-  }
-
-  Future<GenericResult<User?>> updateUser(
-    final String username,
-    final String password,
-  ) async {
-    try {
-      final GraphQLClient client = await getClient();
-      final variables = Variables$Mutation$UpdateUser(
-        user: Input$UserMutationInput(username: username, password: password),
-      );
-      final mutation = Options$Mutation$UpdateUser(variables: variables);
-      final response = await client.mutate$UpdateUser(mutation);
-      return GenericResult(
-        success: true,
-        code: response.parsedData?.users.updateUser.code ?? 500,
-        message: response.parsedData?.users.updateUser.message,
-        data: response.parsedData?.users.updateUser.user != null
-            ? User.fromGraphQL(response.parsedData!.users.updateUser.user!)
-            : null,
-      );
-    } catch (e) {
-      print(e);
-      return GenericResult(
-        data: null,
-        success: false,
-        code: 0,
         message: e.toString(),
       );
     }
@@ -189,6 +218,73 @@ mixin UsersApi on GraphQLApiMap {
       print(e);
       return GenericResult(
         data: null,
+        success: false,
+        code: 0,
+        message: e.toString(),
+      );
+    }
+  }
+
+  Future<GenericResult<String?>> generatePasswordResetLink(
+    final String username,
+  ) async {
+    try {
+      final GraphQLClient client = await getClient();
+      final variables = Variables$Mutation$GeneratePasswordResetLink(
+        username: username,
+      );
+      final mutation = Options$Mutation$GeneratePasswordResetLink(
+        variables: variables,
+      );
+      final response = await client.mutate$GeneratePasswordResetLink(
+        mutation,
+      );
+      final parsed = response.parsedData?.users.generatePasswordResetLink;
+      return GenericResult(
+        success: parsed?.success ?? false,
+        code: parsed?.code ?? 500,
+        message: parsed?.message,
+        data: parsed?.passwordResetLink,
+      );
+    } catch (e) {
+      print(e);
+      return GenericResult(
+        data: null,
+        success: false,
+        code: 0,
+        message: e.toString(),
+      );
+    }
+  }
+
+  Future<GenericResult<bool>> deleteEmailPassword(
+    final String username,
+    final String uuid,
+  ) async {
+    try {
+      final GraphQLClient client = await getClient();
+      final variables = Variables$Mutation$DeleteEmailPassword(
+        username: username,
+        uuid: uuid,
+      );
+      final mutation = Options$Mutation$DeleteEmailPassword(
+        variables: variables,
+      );
+      final response = await client.mutate$DeleteEmailPassword(
+        mutation,
+      );
+      final parsed = response
+          .parsedData?.emailPasswordMetadataMutations.deleteEmailPassword;
+      return GenericResult(
+        success: parsed?.success ?? false,
+        code: parsed?.code ?? 500,
+        message: parsed?.message,
+        data: parsed?.success ?? false,
+      );
+    } catch (e) {
+      print(e);
+      return GenericResult(
+        data: false,
         success: false,
         code: 0,
         message: e.toString(),

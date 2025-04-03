@@ -3,10 +3,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:ionicons/ionicons.dart';
 import 'package:selfprivacy/logic/cubit/client_jobs/client_jobs_cubit.dart';
-import 'package:selfprivacy/ui/components/drawers/support_drawer.dart';
-import 'package:selfprivacy/ui/components/jobs_content/jobs_content.dart';
 import 'package:selfprivacy/ui/helpers/widget_size.dart';
+import 'package:selfprivacy/ui/organisms/drawers/support_drawer.dart';
 import 'package:selfprivacy/utils/breakpoints.dart';
+import 'package:selfprivacy/utils/show_jobs_modal.dart';
 
 class BrandHeroScreen extends StatelessWidget {
   const BrandHeroScreen({
@@ -19,7 +19,10 @@ class BrandHeroScreen extends StatelessWidget {
     this.heroTitle = '',
     this.heroSubtitle,
     this.onBackButtonPressed,
-    this.bodyPadding = const EdgeInsets.all(16.0),
+    this.bodyPadding = const EdgeInsets.symmetric(
+      vertical: 16.0,
+      horizontal: 8.0,
+    ),
     this.ignoreBreakpoints = false,
     this.hasSupportDrawer = false,
   });
@@ -49,7 +52,7 @@ class BrandHeroScreen extends StatelessWidget {
         Icon(
           heroIcon ?? Icons.help,
           size: 48.0,
-          color: Theme.of(context).colorScheme.onBackground,
+          color: Theme.of(context).colorScheme.onSurface,
         );
     final bool hasHeroIcon = heroIcon != null || this.heroIconWidget != null;
 
@@ -78,9 +81,9 @@ class BrandHeroScreen extends StatelessWidget {
                   Text(
                     heroSubtitle!,
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: Theme.of(context).colorScheme.onBackground,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
-                    textAlign: hasHeroIcon ? TextAlign.center : TextAlign.start,
+                    textAlign: TextAlign.center,
                   ),
                 ]),
               ),
@@ -146,26 +149,13 @@ class _HeroSliverAppBarState extends State<HeroSliverAppBar> {
             duration: const Duration(milliseconds: 300),
             child: IconButton(
               onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  useRootNavigator: true,
-                  isScrollControlled: true,
-                  builder: (final BuildContext context) =>
-                      DraggableScrollableSheet(
-                    expand: false,
-                    maxChildSize: 0.9,
-                    minChildSize: 0.4,
-                    initialChildSize: 0.6,
-                    builder: (final context, final scrollController) =>
-                        JobsContent(controller: scrollController),
-                  ),
-                );
+                showModalJobsSheet(context: context);
               },
               icon: Icon(
                 isJobsListEmpty ? Ionicons.flash_outline : Ionicons.flash,
               ),
               color: isJobsListEmpty
-                  ? Theme.of(context).colorScheme.onBackground
+                  ? Theme.of(context).colorScheme.onSurface
                   : Theme.of(context).colorScheme.primary,
               tooltip: 'jobs.title'.tr(),
             ),
@@ -196,12 +186,14 @@ class _HeroSliverAppBarState extends State<HeroSliverAppBar> {
           bottom: 12.0,
           top: 16.0,
         ),
-        background: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            const SizedBox(height: 72.0),
-            if (widget.hasHeroIcon) widget.heroIconWidget,
-          ],
+        background: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              const SizedBox(height: 72.0),
+              if (widget.hasHeroIcon) widget.heroIconWidget,
+            ],
+          ),
         ),
       ),
     );

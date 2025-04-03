@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/cubit/forms/setup/initializing/backblaze_form_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/support_system/support_system_cubit.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
 import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 
 class RecoveryConfirmBackblaze extends StatelessWidget {
@@ -53,11 +53,11 @@ class RecoveryConfirmBackblaze extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              BrandButton.rised(
+              BrandButton.filled(
                 onPressed: formCubitState.isSubmitting
                     ? null
                     : () => context.read<BackblazeFormCubit>().trySubmit(),
-                text: 'basis.connect'.tr(),
+                title: 'basis.connect'.tr(),
               ),
               const SizedBox(height: 16),
               Builder(

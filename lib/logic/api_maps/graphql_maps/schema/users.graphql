@@ -2,6 +2,18 @@ fragment userFields on User{
   username
   userType
   sshKeys
+  directmemberof
+  displayName
+  memberof
+  email
+  emailPasswordMetadata {
+    createdAt
+    displayName
+    expiresAt
+    lastUsed
+    uuid
+  }
+
 }
 
 query AllUsers {
@@ -11,6 +23,14 @@ query AllUsers {
     }
     rootUser: getUser(username: "root") {
       ...userFields
+    }
+  }
+}
+
+query AllGroups {
+  groups {
+    allGroups {
+      name
     }
   }
 }
@@ -71,6 +91,26 @@ mutation RemoveSshKey($sshInput: SshMutationInput!) {
       user {
         ...userFields
       }
+    }
+  }
+}
+
+mutation GeneratePasswordResetLink($username: String!) {
+  users {
+    generatePasswordResetLink(username: $username) {
+      ...basicMutationReturnFields
+      passwordResetLink
+    }
+  }
+}
+
+
+mutation DeleteEmailPassword($username: String!, $uuid: String!) {
+  emailPasswordMetadataMutations {
+    deleteEmailPassword(username: $username, uuid: $uuid) {
+      code
+      message
+      success
     }
   }
 }

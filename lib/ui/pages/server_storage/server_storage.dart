@@ -2,23 +2,24 @@ import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:gap/gap.dart';
 import 'package:selfprivacy/logic/bloc/services/services_bloc.dart';
+import 'package:selfprivacy/logic/bloc/volumes/volumes_bloc.dart';
+import 'package:selfprivacy/logic/cubit/client_jobs/client_jobs_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/disk_status.dart';
 import 'package:selfprivacy/logic/models/service.dart';
-import 'package:selfprivacy/ui/components/buttons/outlined_button.dart';
-import 'package:selfprivacy/ui/components/storage_list_items/server_storage_list_item.dart';
+import 'package:selfprivacy/ui/atoms/buttons/outlined_button.dart';
 import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
+import 'package:selfprivacy/ui/organisms/storage_list_items/server_storage_list_item.dart';
 import 'package:selfprivacy/ui/router/router.dart';
+import 'package:selfprivacy/utils/show_jobs_modal.dart';
 
 @RoutePage()
 class ServerStoragePage extends StatefulWidget {
   const ServerStoragePage({
-    required this.diskStatus,
     super.key,
   });
-
-  final DiskStatus diskStatus;
 
   @override
   State<ServerStoragePage> createState() => _ServerStoragePageState();
@@ -30,7 +31,7 @@ class _ServerStoragePageState extends State<ServerStoragePage> {
     final bool isReady = context.watch<ServerInstallationCubit>().state
         is ServerInstallationFinished;
 
-    final List<Service> services = context.watch<ServicesBloc>().state.services;
+    final DiskStatus diskStatus = context.watch<VolumesBloc>().state.diskStatus;
 
     if (!isReady) {
       return BrandHeroScreen(
@@ -44,28 +45,58 @@ class _ServerStoragePageState extends State<ServerStoragePage> {
       hasBackButton: true,
       heroTitle: 'storage.card_title'.tr(),
       bodyPadding: const EdgeInsets.symmetric(vertical: 16.0),
+      hasFlashButton: true,
       children: [
-        ...widget.diskStatus.diskVolumes.map(
-          (final volume) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ServerStorageSection(
-                volume: volume,
-                diskStatus: widget.diskStatus,
-                services: services
-                    .where(
-                      (final service) =>
-                          service.storageUsage.volume == volume.name,
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 16),
-            ],
+        ...diskStatus.diskVolumes.map(
+          (final volume) => DiskConsumptionOverview(
+            volume: volume,
+            diskStatus: diskStatus,
           ),
         ),
-        const SizedBox(height: 8),
+        const Gap(8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: BrandOutlinedButton(
+            title: 'jobs.collect_nix_garbage'.tr(),
+            onPressed: () {
+              context.read<JobsCubit>().collectNixGarbage();
+              showModalJobsSheet(context: context);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class DiskConsumptionOverview extends StatelessWidget {
+  const DiskConsumptionOverview({
+    required this.volume,
+    required this.diskStatus,
+    super.key,
+  });
+
+  final DiskVolume volume;
+  final DiskStatus diskStatus;
+
+  @override
+  Widget build(final BuildContext context) {
+    final List<Service> services = context.watch<ServicesBloc>().state.services;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ServerStorageSection(
+          volume: volume,
+          diskStatus: diskStatus,
+          services: services
+              .where(
+                (final service) => service.storageUsage.volume == volume.name,
+              )
+              .toList(),
+        ),
+        const Gap(16),
+        const Divider(),
+        const Gap(16),
       ],
     );
   }
@@ -93,7 +124,7 @@ class ServerStorageSection extends StatelessWidget {
               volume: volume,
             ),
           ),
-          const SizedBox(height: 16),
+          const Gap(16),
           ...services.map(
             (final service) => ServerConsumptionListTile(
               service: service,
@@ -106,7 +137,7 @@ class ServerStorageSection extends StatelessWidget {
             ),
           ),
           if (volume.isResizable) ...[
-            const SizedBox(height: 16),
+            const Gap(16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: BrandOutlinedButton(
@@ -148,7 +179,7 @@ class ServerConsumptionListTile extends StatelessWidget {
               width: 22.0,
               height: 24.0,
               colorFilter: ColorFilter.mode(
-                Theme.of(context).colorScheme.onBackground,
+                Theme.of(context).colorScheme.onSurface,
                 BlendMode.srcIn,
               ),
             ),
@@ -157,7 +188,8 @@ class ServerConsumptionListTile extends StatelessWidget {
             color: volume.root
                 ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.secondary,
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHighest,
             dense: true,
           ),
         ),

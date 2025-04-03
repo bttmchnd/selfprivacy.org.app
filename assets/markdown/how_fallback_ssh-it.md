@@ -1,19 +1,7 @@
-Login as root user to your server and look at the contents of the file `/etc/nixos/userdata/tokens.json`
+[Loggati come utente root sul tuo server](https://selfprivacy.org/docs/how-to-guides/root_ssh/) ed inserisci il seguente comando:
 
 ```sh
-cat /etc/nixos/userdata/tokens.json
+sp-print-api-token
 ```
 
-This file will have a similar construction:
-
-```json
-{
-    "tokens": [
-        {
-            "token": "token_to_copy",
-            "name": "device_name",
-            "date": "date"
-        }
-```
-
-Copy the token from the file and paste it in the next window.
+Copia il token dal terminale ed incollalo nella prossima schermata.

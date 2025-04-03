@@ -5,9 +5,10 @@ import 'package:selfprivacy/logic/models/json/dns_records.dart';
 import 'package:selfprivacy/logic/providers/dns_providers/dns_provider.dart';
 
 class ApiAdapter {
-  ApiAdapter({final bool isWithToken = true})
+  ApiAdapter({final bool isWithToken = true, final String? token})
       : _api = DigitalOceanDnsApi(
           isWithToken: isWithToken,
+          token: token ?? '',
         );
 
   DigitalOceanDnsApi api({final bool getInitialized = true}) => getInitialized
@@ -20,20 +21,25 @@ class ApiAdapter {
 }
 
 class DigitalOceanDnsProvider extends DnsProvider {
-  DigitalOceanDnsProvider() : _adapter = ApiAdapter();
+  DigitalOceanDnsProvider() : _adapter = ApiAdapter(isWithToken: false);
   DigitalOceanDnsProvider.load(
-    final bool isAuthotized,
+    final bool isAuthorized,
+    final String? token,
   ) : _adapter = ApiAdapter(
-          isWithToken: isAuthotized,
+          isWithToken: isAuthorized,
+          token: token,
         );
 
-  ApiAdapter _adapter;
+  final ApiAdapter _adapter;
+
+  @override
+  bool get isAuthorized => _adapter.api().isWithToken;
 
   @override
   DnsProviderType get type => DnsProviderType.digitalOcean;
 
   @override
-  String get howToRegistar => 'how_fix_domain_digital_ocean';
+  String get howToRegister => 'how_fix_domain_digital_ocean';
 
   @override
   Future<GenericResult<bool>> tryInitApiByToken(final String token) async {
@@ -42,8 +48,6 @@ class DigitalOceanDnsProvider extends DnsProvider {
     if (!result.data || !result.success) {
       return result;
     }
-
-    _adapter = ApiAdapter(isWithToken: true);
     return result;
   }
 
@@ -125,6 +129,79 @@ class DigitalOceanDnsProvider extends DnsProvider {
     return _adapter.api().removeSimilarRecords(
           domainName: domain.domainName,
           records: oceanRecords,
+        );
+  }
+
+  @override
+  Future<GenericResult<void>> updateDnsRecords({
+    required final List<DnsRecord> newRecords,
+    required final ServerDomain domain,
+    final List<DnsRecord>? oldRecords,
+  }) async {
+    final result = await _adapter.api().getDnsRecords(domain.domainName);
+    if (result.data.isEmpty || !result.success) {
+      return GenericResult(
+        success: result.success,
+        data: null,
+        code: result.code,
+        message: result.message,
+      );
+    }
+
+    final List<DigitalOceanDnsRecord> newSelfprivacyRecords = newRecords
+        .map(
+          (final record) => DigitalOceanDnsRecord.fromDnsRecord(
+            record,
+            domain.domainName,
+          ),
+        )
+        .toList();
+
+    final List<DigitalOceanDnsRecord>? oldSelfprivacyRecords = oldRecords
+        ?.map(
+          (final record) => DigitalOceanDnsRecord.fromDnsRecord(
+            record,
+            domain.domainName,
+          ),
+        )
+        .toList();
+
+    final List<DigitalOceanDnsRecord> oceanRecords = result.data;
+
+    final List<DigitalOceanDnsRecord> recordsToDelete = newSelfprivacyRecords
+        .where(
+          (final newRecord) => oceanRecords.any(
+            (final oldRecord) =>
+                newRecord.type == oldRecord.type &&
+                newRecord.name == oldRecord.name,
+          ),
+        )
+        .toList();
+
+    if (oldSelfprivacyRecords != null) {
+      recordsToDelete.addAll(
+        oldSelfprivacyRecords
+            .where(
+              (final oldRecord) => !newSelfprivacyRecords.any(
+                (final newRecord) =>
+                    newRecord.type == oldRecord.type &&
+                    newRecord.name == oldRecord.name,
+              ),
+            )
+            .toList(),
+      );
+    }
+
+    if (recordsToDelete.isNotEmpty) {
+      return _adapter.api().removeSimilarRecords(
+            domainName: domain.domainName,
+            records: recordsToDelete,
+          );
+    }
+
+    return _adapter.api().createMultipleDnsRecords(
+          domainName: domain.domainName,
+          records: newSelfprivacyRecords,
         );
   }
 

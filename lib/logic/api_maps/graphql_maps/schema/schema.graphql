@@ -94,6 +94,7 @@ input AutobackupQuotasInput {
 type Backup {
   configuration: BackupConfiguration!
   allSnapshots: [SnapshotInfo!]!
+  lastSlice: [SnapshotInfo!]!
 }
 
 type BackupConfiguration {
@@ -112,6 +113,8 @@ type BackupMutations {
   setAutobackupPeriod(period: Int = null): GenericBackupConfigReturn!
   setAutobackupQuotas(quotas: AutobackupQuotasInput!): GenericBackupConfigReturn!
   startBackup(serviceId: String!): GenericJobMutationReturn!
+  totalBackup: GenericJobMutationReturn!
+  restoreAll: GenericJobMutationReturn!
   restoreBackup(snapshotId: String!, strategy: RestoreStrategy! = DOWNLOAD_VERIFY_OVERWRITE): GenericJobMutationReturn!
   forgetSnapshot(snapshotId: String!): GenericMutationReturn!
   forceSnapshotsReload: GenericMutationReturn!
@@ -130,6 +133,29 @@ enum BackupReason {
   PRE_RESTORE
 }
 
+type BoolConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: Boolean!
+  defaultValue: Boolean!
+}
+
+interface ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+}
+
+type CpuMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringValuesResult!
+}
+
 """Date with time (isoformat)"""
 scalar DateTime
 
@@ -138,6 +164,13 @@ type DeviceApiTokenMutationReturn implements MutationReturnInterface {
   message: String!
   code: Int!
   token: String
+}
+
+type DiskMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringMetricsResult!
 }
 
 enum DnsProvider {
@@ -153,6 +186,28 @@ type DnsRecord {
   ttl: Int!
   priority: Int
   displayName: String!
+}
+
+type EmailPasswordMetadata {
+  uuid: String!
+  displayName: String!
+  createdAt: DateTime
+  expiresAt: DateTime
+  lastUsed: DateTime
+}
+
+type EmailPasswordsMetadataMutations {
+  deleteEmailPassword(username: String!, uuid: String!): GenericMutationReturn!
+}
+
+type EnumConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: String!
+  defaultValue: String!
+  options: [String!]!
 }
 
 type GenericBackupConfigReturn implements MutationReturnInterface {
@@ -175,13 +230,33 @@ type GenericMutationReturn implements MutationReturnInterface {
   code: Int!
 }
 
+type Group {
+  name: String!
+  groupClass: [String!]
+  member: [String!]
+  memberof: [String!]
+  directmemberof: [String!]
+  spn: String
+  description: String
+}
+
+type Groups {
+  allGroups: [Group!]!
+}
+
 input InitializeRepositoryInput {
   provider: BackupProvider!
   locationId: String!
   locationName: String!
   login: String!
   password: String!
+  localSecret: String = null
 }
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
 
 type Job {
   getJobs: [ApiJob!]!
@@ -192,6 +267,44 @@ type JobMutations {
   removeJob(jobId: String!): GenericMutationReturn!
 }
 
+type LicenseType {
+  deprecated: Boolean!
+  free: Boolean!
+  fullName: String!
+  redistributable: Boolean!
+  shortName: String!
+  spdxId: String!
+  url: String!
+}
+
+type LogEntry {
+  message: String!
+  timestamp: DateTime!
+  priority: Int
+  systemdUnit: String
+  systemdSlice: String
+  cursor: String!
+}
+
+type Logs {
+  paginated(limit: Int! = 20, upCursor: String = null, downCursor: String = null, filterBySlice: String = null, filterByUnit: String = null): PaginatedEntries!
+}
+
+type LogsPageMeta {
+  upCursor: String
+  downCursor: String
+}
+
+type MemoryMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringValuesResult!
+  swapUsageOverall: MonitoringValuesResult!
+  averageUsageByService: MonitoringMetricsResult!
+  maxUsageByService: MonitoringMetricsResult!
+}
+
 input MigrateToBindsInput {
   emailBlockDevice: String!
   bitwardenBlockDevice: String!
@@ -199,6 +312,39 @@ input MigrateToBindsInput {
   nextcloudBlockDevice: String!
   pleromaBlockDevice: String!
 }
+
+type Monitoring {
+  cpuUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): CpuMonitoring!
+  memoryUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): MemoryMonitoring!
+  diskUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): DiskMonitoring!
+  networkUsage(start: DateTime = null, end: DateTime = null, step: Int! = 60): NetworkMonitoring!
+}
+
+type MonitoringMetric {
+  metricId: String!
+  values: [MonitoringValue!]!
+}
+
+type MonitoringMetrics {
+  metrics: [MonitoringMetric!]!
+}
+
+union MonitoringMetricsResult = MonitoringMetrics | MonitoringQueryError
+
+type MonitoringQueryError {
+  error: String!
+}
+
+type MonitoringValue {
+  timestamp: DateTime!
+  value: String!
+}
+
+type MonitoringValues {
+  values: [MonitoringValue!]!
+}
+
+union MonitoringValuesResult = MonitoringValues | MonitoringQueryError
 
 input MoveServiceInput {
   serviceId: String!
@@ -220,6 +366,7 @@ type Mutation {
   runSystemUpgrade: GenericMutationReturn! @deprecated(reason: "Use `system.run_system_upgrade` instead")
   rebootSystem: GenericMutationReturn! @deprecated(reason: "Use `system.reboot_system` instead")
   pullRepositoryChanges: GenericMutationReturn! @deprecated(reason: "Use `system.pull_repository_changes` instead")
+  setSshSettings(settings: SSHSettingsInput!): GenericMutationReturn! @deprecated(reason: "Use `system.change_ssh_settings` instead")
   createUser(user: UserMutationInput!): UserMutationReturn! @deprecated(reason: "Use `users.create_user` instead")
   deleteUser(username: String!): GenericMutationReturn! @deprecated(reason: "Use `users.delete_user` instead")
   updateUser(user: UserMutationInput!): UserMutationReturn! @deprecated(reason: "Use `users.update_user` instead")
@@ -240,6 +387,7 @@ type Mutation {
   system: SystemMutations!
   users: UsersMutations!
   storage: StorageMutations!
+  emailPasswordMetadataMutations: EmailPasswordsMetadataMutations!
   services: ServicesMutations!
   jobs: JobMutations!
   backup: BackupMutations!
@@ -252,14 +400,39 @@ interface MutationReturnInterface {
   code: Int!
 }
 
+type NetworkMonitoring {
+  start: DateTime
+  end: DateTime
+  step: Int!
+  overallUsage: MonitoringMetricsResult!
+}
+
+type PaginatedEntries {
+  """Metadata to aid in pagination."""
+  pageMeta: LogsPageMeta!
+
+  """The list of log entries."""
+  entries: [LogEntry!]!
+}
+
+type PasswordResetLinkReturn implements MutationReturnInterface {
+  success: Boolean!
+  message: String!
+  code: Int!
+  passwordResetLink: String
+}
+
 type Query {
   api: Api!
   system: System!
+  logs: Logs!
   users: Users!
+  groups: Groups!
   storage: Storage!
   jobs: Job!
   services: Services!
   backup: Backup!
+  monitoring: Monitoring!
 }
 
 input RecoveryKeyLimitsInput {
@@ -274,7 +447,7 @@ enum RestoreStrategy {
 
 input SSHSettingsInput {
   enable: Boolean!
-  passwordAuthentication: Boolean!
+  passwordAuthentication: Boolean = null
 }
 
 type SSHSettingsMutationReturn implements MutationReturnInterface {
@@ -288,6 +461,7 @@ type SSHSettingsMutationReturn implements MutationReturnInterface {
 enum ServerProvider {
   HETZNER
   DIGITALOCEAN
+  OTHER
 }
 
 type Service {
@@ -298,12 +472,19 @@ type Service {
   isMovable: Boolean!
   isRequired: Boolean!
   isEnabled: Boolean!
+  isInstalled: Boolean!
+  isSystemService: Boolean!
   canBeBackedUp: Boolean!
   backupDescription: String!
   status: ServiceStatusEnum!
   url: String
+  license: [LicenseType!]!
+  homepage: String
+  sourcePage: String
+  supportLevel: SupportLevelEnum!
   dnsRecords: [DnsRecord!]
   storageUsage: ServiceStorageUsage!
+  configuration: [ConfigItem!]
   backupSnapshots: [SnapshotInfo!]
 }
 
@@ -349,7 +530,18 @@ type ServicesMutations {
   stopService(serviceId: String!): ServiceMutationReturn!
   startService(serviceId: String!): ServiceMutationReturn!
   restartService(serviceId: String!): ServiceMutationReturn!
+  setServiceConfiguration(input: SetServiceConfigurationInput!): ServiceMutationReturn!
   moveService(input: MoveServiceInput!): ServiceJobMutationReturn!
+}
+
+input SetDnsProviderInput {
+  provider: DnsProvider!
+  apiToken: String!
+}
+
+input SetServiceConfigurationInput {
+  serviceId: String!
+  configuration: JSON!
 }
 
 enum Severity {
@@ -374,7 +566,7 @@ input SshMutationInput {
 
 type SshSettings {
   enable: Boolean!
-  passwordAuthentication: Boolean!
+  passwordAuthentication: Boolean! @deprecated(reason: "For security reasons, password authentication is no longer supported. Please use SSH keys.")
   rootSshKeys: [String!]!
 }
 
@@ -407,8 +599,28 @@ type StorageVolume {
   usages: [StorageUsageInterface!]!
 }
 
+type StringConfigItem implements ConfigItem {
+  fieldId: String!
+  description: String!
+  widget: String!
+  type: String!
+  value: String!
+  defaultValue: String!
+  regex: String
+}
+
 type Subscription {
-  count(target: Int! = 100): Int!
+  jobUpdates: [ApiJob!]!
+  count: Int!
+  logEntries: LogEntry!
+}
+
+enum SupportLevelEnum {
+  NORMAL
+  EXPERIMENTAL
+  DEPRECATED
+  COMMUNITY
+  UNKNOWN
 }
 
 type System {
@@ -443,6 +655,8 @@ type SystemMutations {
   runSystemUpgrade: GenericJobMutationReturn!
   rebootSystem: GenericMutationReturn!
   pullRepositoryChanges: GenericMutationReturn!
+  nixCollectGarbage: GenericJobMutationReturn!
+  setDnsProvider(input: SetDnsProviderInput!): GenericMutationReturn!
 }
 
 type SystemProviderInfo {
@@ -474,14 +688,21 @@ input UseRecoveryKeyInput {
 }
 
 type User {
-  userType: UserType!
   username: String!
-  sshKeys: [String!]!
+  userType: UserType!
+  sshKeys: [String!]
+  directmemberof: [String!]
+  memberof: [String!]
+  displayName: String
+  email: String
+  emailPasswordMetadata: [EmailPasswordMetadata!]
 }
 
 input UserMutationInput {
   username: String!
-  password: String!
+  directmemberof: [String!] = []
+  password: String = null
+  displayName: String = null
 }
 
 type UserMutationReturn implements MutationReturnInterface {
@@ -508,4 +729,5 @@ type UsersMutations {
   updateUser(user: UserMutationInput!): UserMutationReturn!
   addSshKey(sshInput: SshMutationInput!): UserMutationReturn!
   removeSshKey(sshInput: SshMutationInput!): UserMutationReturn!
+  generatePasswordResetLink(username: String!): PasswordResetLinkReturn!
 }

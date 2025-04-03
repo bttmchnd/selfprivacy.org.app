@@ -23,10 +23,11 @@ CloudflareDnsRecord _$CloudflareDnsRecordFromJson(Map<String, dynamic> json) =>
       type: json['type'] as String,
       name: json['name'] as String?,
       content: json['content'] as String?,
-      zoneName: json['zone_name'] as String,
-      ttl: json['ttl'] as int? ?? 3600,
-      priority: json['priority'] as int? ?? 10,
+      data: json['data'] as Map<String, dynamic>?,
+      ttl: (json['ttl'] as num?)?.toInt() ?? 3600,
+      priority: (json['priority'] as num?)?.toInt() ?? 10,
       id: json['id'] as String?,
+      comment: json['comment'] as String? ?? 'Created by SelfPrivacy app',
     );
 
 Map<String, dynamic> _$CloudflareDnsRecordToJson(
@@ -36,7 +37,8 @@ Map<String, dynamic> _$CloudflareDnsRecordToJson(
       'type': instance.type,
       'name': instance.name,
       'content': instance.content,
-      'zone_name': instance.zoneName,
+      'data': instance.data,
       'ttl': instance.ttl,
       'priority': instance.priority,
+      'comment': instance.comment,
     };

@@ -27,6 +27,9 @@ class JobsStateWithJobs extends JobsState {
   bool get rebuildRequired =>
       clientJobList.any((final job) => job.requiresRebuild);
 
+  bool get dnsUpdateRequired =>
+      clientJobList.any((final job) => job.requiresDnsUpdate);
+
   JobsState removeById(final String id) {
     final List<ClientJob> newJobsList =
         clientJobList.where((final element) => element.id != id).toList();
@@ -43,7 +46,11 @@ class JobsStateWithJobs extends JobsState {
   JobsState addJob(final ClientJob job) {
     if (job is ReplaceableJob) {
       final List<ClientJob> newJobsList = clientJobList
-          .where((final element) => element.runtimeType != job.runtimeType)
+          .where(
+            (final element) => job.shouldReplaceOnlyIfSameId
+                ? element.runtimeType != job.runtimeType || element.id != job.id
+                : element.runtimeType != job.runtimeType,
+          )
           .toList();
       if (job.shouldRemoveInsteadOfAdd(clientJobList)) {
         getIt<NavigationService>().showSnackBar('jobs.job_removed'.tr());
@@ -73,6 +80,9 @@ class JobsStateLoading extends JobsState {
 
   bool get rebuildRequired =>
       clientJobList.any((final job) => job.requiresRebuild);
+
+  bool get dnsUpdateRequired =>
+      clientJobList.any((final job) => job.requiresDnsUpdate);
 
   final List<ClientJob> postponedJobs;
 
@@ -138,6 +148,9 @@ class JobsStateFinished extends JobsState {
 
   bool get rebuildRequired =>
       clientJobList.any((final job) => job.requiresRebuild);
+
+  bool get dnsUpdateRequired =>
+      clientJobList.any((final job) => job.requiresDnsUpdate);
 
   final List<ClientJob> postponedJobs;
 

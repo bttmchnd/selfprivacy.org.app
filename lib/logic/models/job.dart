@@ -14,12 +14,14 @@ abstract class ClientJob extends Equatable {
     final String? id,
     this.requiresRebuild = true,
     this.status = JobStatusEnum.created,
+    this.requiresDnsUpdate = false,
     this.message,
   }) : id = id ?? StringGenerators.simpleId();
 
   final String title;
   final String id;
   final bool requiresRebuild;
+  final bool requiresDnsUpdate;
 
   final JobStatusEnum status;
   final String? message;
@@ -62,6 +64,62 @@ class UpgradeServerJob extends ClientJob {
       );
 }
 
+class UpdateDnsRecordsJob extends ClientJob {
+  UpdateDnsRecordsJob({
+    super.status,
+    super.message,
+  }) : super(title: 'jobs.update_dns_records'.tr(), id: jobId);
+
+  static String jobId = 'dns_update';
+
+  @override
+  bool canAddTo(final List<ClientJob> jobs) =>
+      !jobs.any((final job) => job is UpdateDnsRecordsJob);
+
+  @override
+  Future<(bool, String)> execute() async => (false, 'unimplemented');
+
+  @override
+  UpdateDnsRecordsJob copyWithNewStatus({
+    required final JobStatusEnum status,
+    final String? message,
+  }) =>
+      UpdateDnsRecordsJob(
+        status: status,
+        message: message,
+      );
+}
+
+class CollectNixGarbageJob extends ClientJob {
+  CollectNixGarbageJob({
+    super.status,
+    super.message,
+    super.id,
+  }) : super(title: 'jobs.collect_nix_garbage'.tr());
+
+  @override
+  bool canAddTo(final List<ClientJob> jobs) =>
+      !jobs.any((final job) => job is CollectNixGarbageJob);
+
+  @override
+  Future<(bool, String)> execute() async {
+    final result =
+        await getIt<ApiConnectionRepository>().api.collectNixGarbage();
+    return (result.success, result.message ?? '');
+  }
+
+  @override
+  CollectNixGarbageJob copyWithNewStatus({
+    required final JobStatusEnum status,
+    final String? message,
+  }) =>
+      CollectNixGarbageJob(
+        status: status,
+        message: message,
+        id: id,
+      );
+}
+
 class RebootServerJob extends ClientJob {
   RebootServerJob({
     super.status,
@@ -82,66 +140,6 @@ class RebootServerJob extends ClientJob {
     final String? message,
   }) =>
       RebootServerJob(
-        status: status,
-        message: message,
-        id: id,
-      );
-}
-
-class CreateUserJob extends ClientJob {
-  CreateUserJob({
-    required this.user,
-    super.status,
-    super.message,
-    super.id,
-  }) : super(title: '${"jobs.create_user".tr()} ${user.login}');
-
-  final User user;
-
-  @override
-  Future<(bool, String)> execute() async =>
-      getIt<ApiConnectionRepository>().createUser(user);
-
-  @override
-  List<Object> get props => [...super.props, user];
-
-  @override
-  CreateUserJob copyWithNewStatus({
-    required final JobStatusEnum status,
-    final String? message,
-  }) =>
-      CreateUserJob(
-        user: user,
-        status: status,
-        message: message,
-        id: id,
-      );
-}
-
-class ResetUserPasswordJob extends ClientJob {
-  ResetUserPasswordJob({
-    required this.user,
-    super.status,
-    super.message,
-    super.id,
-  }) : super(title: '${"jobs.reset_user_password".tr()} ${user.login}');
-
-  final User user;
-
-  @override
-  Future<(bool, String)> execute() async =>
-      getIt<ApiConnectionRepository>().changeUserPassword(user, user.password!);
-
-  @override
-  List<Object> get props => [...super.props, user];
-
-  @override
-  ResetUserPasswordJob copyWithNewStatus({
-    required final JobStatusEnum status,
-    final String? message,
-  }) =>
-      ResetUserPasswordJob(
-        user: user,
         status: status,
         message: message,
         id: id,
@@ -193,6 +191,7 @@ class ServiceToggleJob extends ClientJob {
   }) : super(
           title:
               '${needToTurnOn ? "jobs.service_turn_on".tr() : "jobs.service_turn_off".tr()} ${service.displayName}',
+          requiresDnsUpdate: true,
         );
 
   final bool needToTurnOn;
@@ -308,9 +307,12 @@ abstract class ReplaceableJob extends ClientJob {
     super.id,
     super.status,
     super.message,
+    super.requiresRebuild,
+    super.requiresDnsUpdate,
   });
 
   bool shouldRemoveInsteadOfAdd(final List<ClientJob> jobs) => false;
+  bool get shouldReplaceOnlyIfSameId => false;
 }
 
 class ChangeAutoUpgradeSettingsJob extends ReplaceableJob {
@@ -403,18 +405,16 @@ class ChangeServerTimezoneJob extends ReplaceableJob {
 class ChangeSshSettingsJob extends ReplaceableJob {
   ChangeSshSettingsJob({
     required this.enable,
-    required this.passwordAuthentication,
     super.status,
     super.message,
     super.id,
   }) : super(title: 'jobs.change_ssh_settings'.tr());
 
   final bool enable;
-  final bool passwordAuthentication;
 
   @override
-  Future<(bool, String)> execute() async => getIt<ApiConnectionRepository>()
-      .setSshSettings(enable, passwordAuthentication);
+  Future<(bool, String)> execute() async =>
+      getIt<ApiConnectionRepository>().setSshSettings(enable);
 
   @override
   bool shouldRemoveInsteadOfAdd(final List<ClientJob> jobs) {
@@ -423,12 +423,11 @@ class ChangeSshSettingsJob extends ReplaceableJob {
     if (currentSettings == null) {
       return false;
     }
-    return currentSettings.enable == enable &&
-        currentSettings.passwordAuthentication == passwordAuthentication;
+    return currentSettings.enable == enable;
   }
 
   @override
-  List<Object> get props => [...super.props, enable, passwordAuthentication];
+  List<Object> get props => [...super.props, enable];
 
   @override
   ChangeSshSettingsJob copyWithNewStatus({
@@ -437,9 +436,50 @@ class ChangeSshSettingsJob extends ReplaceableJob {
   }) =>
       ChangeSshSettingsJob(
         enable: enable,
-        passwordAuthentication: passwordAuthentication,
         status: status,
         message: message,
         id: id,
+      );
+}
+
+class ChangeServiceConfiguration extends ReplaceableJob {
+  ChangeServiceConfiguration({
+    required this.serviceId,
+    required this.serviceDisplayName,
+    required this.settings,
+    super.status,
+    super.message,
+  }) : super(
+          title: 'jobs.change_service_settings'.tr(args: [serviceDisplayName]),
+          id: 'change_settings_$serviceId',
+          requiresDnsUpdate: true,
+          requiresRebuild: true,
+        );
+
+  final String serviceId;
+  final String serviceDisplayName;
+  final Map<String, dynamic> settings;
+
+  @override
+  bool get shouldReplaceOnlyIfSameId => true;
+
+  @override
+  Future<(bool, String)> execute() async => getIt<ApiConnectionRepository>()
+      .setServiceConfiguration(serviceId, settings);
+
+  @override
+  List<Object> get props => [...super.props, serviceId, settings];
+
+  @override
+  ChangeServiceConfiguration copyWithNewStatus({
+    required final JobStatusEnum status,
+    final String? message,
+  }) =>
+      ChangeServiceConfiguration(
+        serviceId: serviceId,
+        serviceDisplayName: serviceDisplayName,
+        settings: settings,
+        status: status,
+        message: message,
       );
 }

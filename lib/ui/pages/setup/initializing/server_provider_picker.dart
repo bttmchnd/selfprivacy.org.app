@@ -6,11 +6,11 @@ import 'package:selfprivacy/logic/cubit/forms/setup/initializing/server_provider
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/cubit/support_system/support_system_cubit.dart';
 import 'package:selfprivacy/logic/models/hive/server_details.dart';
-import 'package:selfprivacy/ui/components/buttons/brand_button.dart';
-import 'package:selfprivacy/ui/components/buttons/outlined_button.dart';
-import 'package:selfprivacy/ui/components/cards/outlined_card.dart';
-import 'package:selfprivacy/ui/components/info_box/info_box.dart';
+import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
+import 'package:selfprivacy/ui/atoms/buttons/outlined_button.dart';
+import 'package:selfprivacy/ui/atoms/cards/outlined_card.dart';
 import 'package:selfprivacy/ui/layouts/responsive_layout_with_infobox.dart';
+import 'package:selfprivacy/ui/molecules/info_box/info_box.dart';
 import 'package:selfprivacy/utils/launch_url.dart';
 
 class ServerProviderPicker extends StatefulWidget {
@@ -102,7 +102,9 @@ class ProviderInputDataPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "${'initializing.connect_to_server_provider'.tr()}${providerInfo.providerType.displayName}",
+              'initializing.connect_to_server_provider'.tr(
+                namedArgs: {'provider': providerInfo.providerType.displayName},
+              ),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
@@ -118,9 +120,8 @@ class ProviderInputDataPage extends StatelessWidget {
             CubitFormTextField(
               autofocus: true,
               formFieldCubit: providerCubit.apiKey,
-              textAlign: TextAlign.center,
-              scrollPadding: const EdgeInsets.only(bottom: 70),
               decoration: const InputDecoration(
+                border: OutlineInputBorder(),
                 hintText: 'Provider API Token',
               ),
             ),
@@ -308,6 +309,11 @@ class ProviderSelectionPage extends StatelessWidget {
                       ),
                       Text(
                         'initializing.select_provider_payment_text_do'.tr(),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'initializing.server_provider_email_unavailable'.tr(),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),

@@ -49,20 +49,17 @@
     },
     "console_page": {
         "title": "Konzole",
-        "waiting": "Čekání na inicializaci…",
         "copy": "Kopírovat"
     },
     "application_settings": {
         "title": "Nastavení aplikace",
+        "system_theme_mode_title": "Výchozí téma systému",
+        "system_theme_mode_description": "Použití světlého nebo tmavého motivu v závislosti na nastavení systému",
         "dark_theme_title": "Tmavé téma",
+        "change_application_theme": "Přepnutí tématu aplikace",
+        "dangerous_settings": "Nebezpečná nastavení",
         "reset_config_title": "Obnovení konfigurace aplikace",
-        "reset_config_description": "Obnovení klíčů API a uživatele root.",
-        "delete_server_title": "Odstranit server",
-        "dark_theme_description": "Přepnutí tématu aplikace",
-        "delete_server_description": "Tím odstraníte svůj server. Nebude již přístupný.",
-        "system_dark_theme_title": "Výchozí téma systému",
-        "system_dark_theme_description": "Použití světlého nebo tmavého motivu v závislosti na nastavení systému",
-        "dangerous_settings": "Nebezpečná nastavení"
+        "reset_config_description": "Obnovení klíčů API a uživatele root."
     },
     "ssh": {
         "title": "Klíče SSH",
@@ -138,7 +135,6 @@
         "save_domain": "Uložit doménu",
         "final": "Závěrečný krok",
         "create_server": "Vytvořit server",
-        "what": "Co to znamená?",
         "server_rebooted": "Server byl restartován. Čeká se na poslední ověření…",
         "select_provider_countries_title": "Dostupné země",
         "select_provider_countries_text_hetzner": "Německo, Finsko, USA",
@@ -149,7 +145,7 @@
         "select_provider_payment_text_hetzner": "Kreditní karty, SWIFT, SEPA, PayPal",
         "select_provider_payment_text_do": "Kreditní karty, Google Pay, PayPal",
         "select_provider_site_button": "Navštivte stránku",
-        "connect_to_server_provider": "Nyní se přihlaste ",
+        "connect_to_server_provider": "Nyní se přihlaste {provider}",
         "connect_to_server_provider_text": "S tokenem API si SelfPrivacy bude moci pronajmout počítač a nastavit na něm svůj server",
         "how": "Jak získat token API",
         "provider_bad_key_error": "Klíč API poskytovatele je neplatný",
@@ -172,7 +168,7 @@
         "create_master_account": "Vytvoření hlavního účtu",
         "loading_domain_list": "Načítání seznamu domén",
         "enter_username_and_password": "Zadejte uživatelské jméno a silné heslo",
-        "checks": "Kontroly byly dokončeny\n{} z {}",
+        "checks": "Kontroly byly dokončeny\n{done} z {total}",
         "steps": {
             "server": "Server",
             "dns_setup": "Instalace služby DNS",
@@ -244,7 +240,7 @@
         "status_ok": "Využití disku je v pořádku",
         "status_error": "Málo místa na disku",
         "disk_usage": "{} použito",
-        "disk_total": "{} celkem - {}",
+        "disk_total": "{sizeTotal} celkem - {displayName}",
         "gb": "{} GB",
         "mb": "{} MB",
         "kb": "{} KB",
@@ -364,7 +360,6 @@
     "recovery_key": {
         "key_connection_error": "Nepodařilo se připojit k serveru.",
         "key_synchronizing": "Synchronizace…",
-        "key_receiving_done": "Hotovo!",
         "generation_error": "Nepodařilo se vygenerovat klíč pro obnovení. {}",
         "key_main_header": "Klíč pro obnovu",
         "key_main_description": "Vyžaduje se pro autorizaci SelfPrivacy, pokud nejsou k dispozici autorizovaná zařízení.",
@@ -429,7 +424,6 @@
         "are_you_sure": "Jste si jistý?",
         "purge_all_keys": "Vyčistit všechny ověřovací klíče?",
         "purge_all_keys_confirm": "Ano, vyčistěte všechny mé žetony",
-        "delete_server_volume": "Smazat server a svazek?",
         "reboot": "Restartovat",
         "yes": "Ano",
         "no": "Ne",
