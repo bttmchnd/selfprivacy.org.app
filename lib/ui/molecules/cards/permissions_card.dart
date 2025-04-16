@@ -1,3 +1,4 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -5,7 +6,7 @@ import 'package:selfprivacy/logic/bloc/services/services_bloc.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/hive/user.dart';
 import 'package:selfprivacy/ui/atoms/cards/filled_card.dart';
-import 'package:selfprivacy/ui/atoms/list_tiles/list_tile_on_surface_variant.dart';
+import 'package:selfprivacy/ui/router/router.dart';
 import 'package:selfprivacy/utils/ui_helpers.dart';
 
 class PermissionsCard extends StatelessWidget {
@@ -21,16 +22,40 @@ class PermissionsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTileOnSurfaceVariant(
-              title: 'users.permissions'.tr(),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                'users.permissions'.tr(),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
             ),
             const Divider(height: 0),
-            ...user.directmemberof?.map(
-                  (final String group) => ExplicitPermissionTile(
-                    group: group,
-                  ),
-                ) ??
-                [],
+            InkResponse(
+              highlightShape: BoxShape.rectangle,
+              onTap: () => context.pushRoute(
+                NewUserRoute(user: user),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...user.directmemberof?.map(
+                        (final String group) => ExplicitPermissionTile(
+                          group: group,
+                        ),
+                      ) ??
+                      [],
+                  ...user.directmemberof?.isEmpty ?? false
+                      ? [
+                          const ExplicitPermissionTile(
+                            group: 'sp.only_email',
+                          ),
+                        ]
+                      : [],
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -66,6 +91,17 @@ class ExplicitPermissionTile extends StatelessWidget {
         textColor: Theme.of(context).colorScheme.primary,
         title: Text('users.groups_admin_title'.tr()),
         subtitle: Text('users.groups_admin_short_description'.tr()),
+      );
+    }
+    if (group == 'sp.only_email') {
+      return ListTile(
+        leading: Icon(
+          Icons.email_outlined,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        textColor: Theme.of(context).colorScheme.onSurfaceVariant,
+        title: Text('users.groups_only_email_title'.tr()),
+        subtitle: Text('users.groups_only_email_short_description'.tr()),
       );
     }
 

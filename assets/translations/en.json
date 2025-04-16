@@ -114,8 +114,8 @@
     },
     "ssh": {
         "title": "SSH keys",
-        "create": "Create SSH key",
-        "delete": "Delete SSH key",
+        "create": "Add SSH key",
+        "delete": "Delete SSH key?",
         "delete_confirm_question": "Are you sure you want to delete SSH key?",
         "no_key_name": "Unnamed key",
         "root_title": "These are superuser keys",
@@ -153,7 +153,7 @@
         "memory": "Memory usage",
         "swap_usage": "Swap usage",
         "memory_chart_screen_reader_explanation": "This chart shows the memory usage in last {period}. The last value is at {lastValue}%. The average usage is at {averageUsage}%. The maximal usage is at {maxUsage}% at {maxUsageTime}.",
-        "memory_chart_screen_reader_explanation": "This chart shows the swap memory usage in last {period}. The last value is at {lastValue}%. The average usage is at {averageUsage}%. The maximal usage is at {maxUsage}% at {maxUsageTime}.",
+        "swap_chart_screen_reader_explanation": "This chart shows the swap memory usage in last {period}. The last value is at {lastValue}%. The average usage is at {averageUsage}%. The maximal usage is at {maxUsage}% at {maxUsageTime}.",
         "view_usage_by_service": "View usage by service",
         "unsupported": "You can't view resource usage charts without the server provider token.",
         "system": "System",
@@ -400,7 +400,32 @@
         "create_job": "Create job",
         "update_job": "Update job",
         "wait_for_jobs": "Server is busy with other jobs. Please wait until they are finished.",
-        "logs": "Service logs"
+        "logs": "Service logs",
+        "homepage": "Project homepage",
+        "source_code": "Source code",
+        "license": "License",
+        "support_levels": {
+            "normal": "Supported",
+            "normal_description": "This SelfPrivacy module is supported by the SelfPrivacy team as usual. If you encounter any issues with this module, feel free to contact us.",
+            "experimental": "Experimental",
+            "experimental_description": "This SelfPrivacy module is experimental. It might not work as intended yet.",
+            "deprecated": "Deprecated",
+            "deprecated_description": "This SelfPrivacy module is deprecated. We no longer provide support for this service and it might not work as intended.",
+            "community": "Community",
+            "community_description": "This SelfPrivacy module is supported by the community. SelfPrivacy team might not be able to provide support.",
+            "unknown": "Unknown",
+            "unknown_description": "Support level for this SelfPrivacy module is unknown. Maybe, it is your own module and you forgot to set the support level field?",
+            "system": "System",
+            "system_description": "This SelfPrivacy module is an essential system module. It is required for SelfPrivacy to work properly. If you encounter any issues with this module, please contact us."
+        },
+        "show_system_services": "Show system services",
+        "hide_system_services": "Hide system services"
+    },
+    "services_catalog": {
+        "title": "Services catalog",
+        "empty_title": "No services to install",
+        "empty_subtitle": "You've installed everything. Check back later.",
+        "install": "Install"
     },
     "mail": {
         "login_info": "Use username and password from users tab. IMAP port is 143 with STARTTLS, SMTP port is 587 with STARTTLS."
@@ -433,6 +458,7 @@
         "group": "Group",
         "groups_only_email_title": "Only Email",
         "groups_only_email_subtitle": "This user will only have access to Email by default. You can grant other permissions by setting explicit permissions.",
+        "groups_only_email_short_description": "Has access to Email only",
         "groups_full_user_title": "Full user",
         "groups_full_user_subtitle": "This user will have access to every service by default. You can grant administrator privileges to specific services by setting explicit permissions.",
         "groups_full_user_short_description": "Has access to all services by default",
@@ -679,7 +705,7 @@
         "collect_nix_garbage": "Collect system garbage",
         "collect_nix_garbage_failed": "Failed to collect system garbage",
         "reboot_server": "Reboot server",
-        "create_ssh_key": "Create SSH key for {}",
+        "create_ssh_key": "Add SSH key for {}",
         "delete_ssh_key": "Delete SSH key for {}",
         "server_jobs": "Jobs on the server",
         "reset_user_password": "Reset password of user",
