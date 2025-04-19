@@ -1,6 +1,6 @@
 part of 'metrics_cubit.dart';
 
-abstract class MetricsState extends Equatable {
+sealed class MetricsState extends Equatable {
   const MetricsState();
 
   abstract final Period period;

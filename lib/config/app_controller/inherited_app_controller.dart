@@ -74,7 +74,7 @@ class _InheritedAppControllerState extends State<InheritedAppController> {
         }(),
         () async {
           colorPalette = (await AppThemeFactory.getCorePalette()) ??
-              color_utils.CorePalette.of(BrandColors.primary.value);
+              color_utils.CorePalette.of(BrandColors.primary.toARGB32());
         }(),
       ],
     );

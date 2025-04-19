@@ -626,8 +626,6 @@ class ServerInstallationCubit extends Cubit<ServerInstallationState> {
         case ServerRecoveryMethods.oldToken:
           recoveryFunction = repository.authorizeByApiToken;
           break;
-        default:
-          throw Exception('Unknown recovery method');
       }
       final ServerHostingDetails serverDetails = await recoveryFunction(
         serverDomain,

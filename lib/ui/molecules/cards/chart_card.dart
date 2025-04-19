@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:selfprivacy/ui/atoms/cards/filled_card.dart';
+import 'package:selfprivacy/utils/extensions/integer.dart';
 
 class ChartCard extends StatelessWidget {
   const ChartCard({
@@ -14,7 +15,7 @@ class ChartCard extends StatelessWidget {
   });
 
   final String title;
-  final Widget? chart;
+  final Widget chart;
   final bool isLoading;
   final List<Widget> trailing;
   final List<Widget> legendItems;
@@ -62,9 +63,9 @@ class ChartCard extends StatelessWidget {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  chart ?? const SizedBox.shrink(),
+                  chart,
                   AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
+                    duration: 200.ms,
                     opacity: isLoading ? 1 : 0,
                     child: const _GraphLoadingCardContent(),
                   ),

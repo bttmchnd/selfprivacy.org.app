@@ -24,3 +24,8 @@ extension DurationFormatter on Duration {
 DurationLocale getDurationLocale(final Locale locale) =>
     DurationLocale.fromLanguageCode(locale.languageCode) ??
     const EnglishDurationLocale();
+
+extension DurationWaiter on Duration {
+  // ignore: use_to_and_as_if_applicable
+  Future<void> wait() async => Future<void>.delayed(this);
+}

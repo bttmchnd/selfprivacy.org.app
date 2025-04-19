@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -9,48 +10,16 @@ abstract class GenericLineChart extends StatelessWidget {
   const GenericLineChart({
     required this.data,
     required this.period,
-    required this.start,
     super.key,
   });
 
   final List<List<TimeSeriesData>> data;
   final Period period;
-  final DateTime start;
 
-  bool get showRightTitle => false;
-
-  static List<FlSpot> getSpots(final List<TimeSeriesData> data) {
-    var i = 0;
-    final List<FlSpot> res = [];
-
-    for (final d in data) {
-      res.add(FlSpot(i.toDouble(), d.value));
-      i++;
-    }
-
-    return res;
-  }
-
-  static bool checkToShowTitle(
-    final double minValue,
-    final double maxValue,
-    final SideTitles sideTitles,
-    final double appliedInterval,
-    final double value,
-  ) {
-    if (value < 0) {
-      return false;
-    } else if (value == 0) {
-      return true;
-    }
-
-    final diff = value - minValue;
-    final finalValue = diff / 20;
-    return finalValue - finalValue.floor() == 0;
-  }
+  double getMaxY() => 100;
 
   /// Now needs explicit override
-  String screenReaderDescription(final BuildContext context);
+  String screenReaderDescription(final String languageCode);
 
   LineTooltipItem generateTooltipItem({
     required final bool timeShown,
@@ -67,8 +36,7 @@ abstract class GenericLineChart extends StatelessWidget {
         ),
       );
 
-  double getMaxY() => 100;
-
+  bool get showRightTitle => false;
   String getRightTitle(final double value) => '';
 
   String bottomTitle(
@@ -97,13 +65,47 @@ abstract class GenericLineChart extends StatelessWidget {
     return res;
   }
 
+  LineChartBarData Function(List<TimeSeriesData> dataSeries) buildBarData(
+    final List<Color> colors,
+  ) =>
+      (final List<TimeSeriesData> dataSeries) => LineChartBarData(
+            spots: dataSeries
+                .mapIndexed<FlSpot>(
+                  (final int index, final TimeSeriesData item) =>
+                      FlSpot(index.toDouble(), item.value),
+                )
+                .toList(),
+            isCurved: false,
+            barWidth: 2,
+            color: colors[data.indexOf(dataSeries)],
+            dotData: const FlDotData(
+              show: false,
+            ),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                colors: [
+                  colors[data.indexOf(dataSeries)].withValues(alpha: 0.5),
+                  colors[data.indexOf(dataSeries)].withValues(alpha: 0.0),
+                ],
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+              ),
+            ),
+          );
+
   @override
   Widget build(final BuildContext context) {
     final colors = getGraphColors(context, data.length);
+    final description = screenReaderDescription(context.locale.languageCode);
+
     return Semantics(
-      label: screenReaderDescription(context),
+      label: description,
       child: LineChart(
         LineChartData(
+          minY: 0,
+          maxY: getMaxY(),
+          minX: 0,
           lineTouchData: LineTouchData(
             enabled: true,
             touchTooltipData: LineTouchTooltipData(
@@ -137,31 +139,9 @@ abstract class GenericLineChart extends StatelessWidget {
           ),
           lineBarsData: data
               .map<LineChartBarData>(
-                (final List<TimeSeriesData> dataSeries) => LineChartBarData(
-                  spots: getSpots(dataSeries),
-                  isCurved: false,
-                  barWidth: 2,
-                  color: colors[data.indexOf(dataSeries)],
-                  dotData: const FlDotData(
-                    show: false,
-                  ),
-                  belowBarData: BarAreaData(
-                    show: true,
-                    gradient: LinearGradient(
-                      colors: [
-                        colors[data.indexOf(dataSeries)].withOpacity(0.5),
-                        colors[data.indexOf(dataSeries)].withOpacity(0.0),
-                      ],
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                    ),
-                  ),
-                ),
+                buildBarData(colors),
               )
               .toList(),
-          minY: 0,
-          maxY: getMaxY(),
-          minX: 0,
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(
               sideTitles: SideTitles(showTitles: false),
@@ -185,15 +165,12 @@ abstract class GenericLineChart extends StatelessWidget {
                 showTitles: true,
               ),
             ),
-            leftTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: showRightTitle
-                ? AxisTitles(
-                    sideTitles: SideTitles(
+            rightTitles: AxisTitles(
+              sideTitles: showRightTitle
+                  ? SideTitles(
+                      showTitles: true,
                       reservedSize: 50,
-                      getTitlesWidget: (final value, final titleMeta) =>
-                          Padding(
+                      getTitlesWidget: (final value, final _) => Padding(
                         padding: const EdgeInsets.only(left: 5),
                         child: ExcludeSemantics(
                           child: Text(
@@ -210,14 +187,9 @@ abstract class GenericLineChart extends StatelessWidget {
                         ),
                       ),
                       interval: getMaxY() * 2 / 6.5,
-                      showTitles: true,
-                    ),
-                  )
-                : const AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: false,
-                    ),
-                  ),
+                    )
+                  : const SideTitles(),
+            ),
           ),
           gridData: FlGridData(
             show: true,
@@ -225,31 +197,24 @@ abstract class GenericLineChart extends StatelessWidget {
             verticalInterval: 40,
             horizontalInterval: getMaxY() == 100 ? 25 : getMaxY() * 2 / 6.5,
             getDrawingHorizontalLine: (final value) => FlLine(
-              color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+              color:
+                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
               strokeWidth: 1,
             ),
             getDrawingVerticalLine: (final value) => FlLine(
-              color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+              color:
+                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
               strokeWidth: 1,
             ),
           ),
           borderData: FlBorderData(
             show: true,
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                width: 1,
-              ),
-              left: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                width: 1,
-              ),
-              right: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                width: 1,
-              ),
-              top: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+            border: Border.fromBorderSide(
+              BorderSide(
+                color: Theme.of(context)
+                    .colorScheme
+                    .outline
+                    .withValues(alpha: 0.3),
                 width: 1,
               ),
             ),

@@ -4,44 +4,39 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:selfprivacy/logic/models/disk_size.dart';
-import 'package:selfprivacy/ui/molecules/charts/generic_chart.dart';
+import 'package:selfprivacy/logic/models/metrics.dart';
+import 'package:selfprivacy/ui/molecules/charts/generic_line_chart.dart';
+import 'package:selfprivacy/utils/extensions/iterables.dart';
 
 class NetworkChart extends GenericLineChart {
   const NetworkChart({
     required super.data,
     required super.period,
-    required super.start,
     super.key,
   });
 
   @override
   bool get showRightTitle => true;
+  List<TimeSeriesData> get dataIn => data[0];
+  List<TimeSeriesData> get dataOut => data[1];
 
   @override
-  String screenReaderDescription(final BuildContext context) {
-    final lastDataIn = data[0].last;
-    final lastDataOut = data[1].last;
-    final lastValueIn = lastDataIn.value;
-    final lastValueOut = lastDataOut.value;
+  String screenReaderDescription(final String languageCode) {
+    final lastValueIn = dataIn.last.value;
+    final lastValueOut = dataOut.last.value;
 
     final averageUsageIn =
-        data[0].map((final e) => e.value).reduce((final a, final b) => a + b) /
-            data[0].length;
+        dataIn.map((final e) => e.value).getSum() / dataIn.length;
     final averageUsageOut =
-        data[1].map((final e) => e.value).reduce((final a, final b) => a + b) /
-            data[1].length;
+        dataOut.map((final e) => e.value).getSum() / dataOut.length;
 
-    final maxUsageIn = data[0]
-        .map((final e) => e.value)
-        .reduce((final a, final b) => a > b ? a : b);
-    final maxUsageOut = data[1]
-        .map((final e) => e.value)
-        .reduce((final a, final b) => a > b ? a : b);
+    final maxUsageIn = dataIn.map((final e) => e.value).getMax();
+    final maxUsageOut = dataOut.map((final e) => e.value).getMax();
 
     final maxUsageTimeIn =
-        data[0].firstWhere((final e) => e.value == maxUsageIn).time;
+        dataIn.firstWhere((final e) => e.value == maxUsageIn).time;
     final maxUsageTimeOut =
-        data[1].firstWhere((final e) => e.value == maxUsageOut).time;
+        dataOut.firstWhere((final e) => e.value == maxUsageOut).time;
 
     final label = 'resource_chart.network_chart_screen_reader_explanation'.tr(
       namedArgs: {
@@ -53,11 +48,9 @@ class NetworkChart extends GenericLineChart {
         'maxUsageIn': DiskSize(byte: maxUsageIn.toInt()).toString(),
         'maxUsageOut': DiskSize(byte: maxUsageOut.toInt()).toString(),
         'maxUsageTimeIn':
-            DateFormat('HH:mm dd MMMM', context.locale.languageCode)
-                .format(maxUsageTimeIn),
+            DateFormat('HH:mm dd MMMM', languageCode).format(maxUsageTimeIn),
         'maxUsageTimeOut':
-            DateFormat('HH:mm dd MMMM', context.locale.languageCode)
-                .format(maxUsageTimeOut),
+            DateFormat('HH:mm dd MMMM', languageCode).format(maxUsageTimeOut),
       },
     );
 
@@ -67,8 +60,8 @@ class NetworkChart extends GenericLineChart {
   @override
   double getMaxY() =>
       [
-        ...data[0].map((final e) => e.value),
-        ...data[1].map((final e) => e.value),
+        ...dataIn.map((final e) => e.value),
+        ...dataOut.map((final e) => e.value),
       ].reduce(max) *
       1.2;
 
@@ -81,7 +74,9 @@ class NetworkChart extends GenericLineChart {
     required final BuildContext context,
   }) =>
       LineTooltipItem(
-        '${timeShown ? '' : DateFormat('HH:mm dd.MM.yyyy').format(date)} ${spot.barIndex == 0 ? 'resource_chart.in'.tr() : 'resource_chart.out'.tr()} ${DiskSize(byte: value.toInt()).toString()}',
+        '${timeShown ? '' : DateFormat('HH:mm dd.MM.yyyy').format(date)} '
+        '${spot.barIndex == 0 ? 'resource_chart.in'.tr() : 'resource_chart.out'.tr()} '
+        '${DiskSize(byte: value.toInt()).toString()}',
         TextStyle(
           color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.bold,

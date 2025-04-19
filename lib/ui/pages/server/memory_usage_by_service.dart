@@ -35,12 +35,37 @@ class _MemoryUsageByServiceContents extends StatelessWidget {
     final Period period = cubit.state.period;
     final MetricsState state = cubit.state;
 
-    final List<Widget> children = [];
+    switch (state) {
+      case MetricsLoaded():
+        if (state.memoryMetrics == null) {
+          continue error;
+        }
+        // For each service, get average and max usages
+        final averageUsageByServices =
+            state.memoryMetrics!.averageMetricsByService;
+        final maxUsageByServices = state.memoryMetrics!.maxMetricsByService;
 
-    if (state is MetricsUnsupported ||
-        (state is MetricsLoaded && state.memoryMetrics == null)) {
-      children.addAll([
-        Center(
+        return BrandHeroScreen(
+          heroTitle: 'resource_chart.memory'.tr(),
+          children: [
+            PeriodSelector(
+              period: period,
+              onChange: cubit.changePeriod,
+            ),
+            for (final slice in averageUsageByServices.keys.sorted())
+              ServiceMemoryConsumptionTile(
+                averageUsage:
+                    DiskSize(byte: averageUsageByServices[slice]?.toInt() ?? 0),
+                maxUsage:
+                    DiskSize(byte: maxUsageByServices[slice]?.toInt() ?? 0),
+                slice: slice,
+              ),
+          ],
+        );
+
+      error:
+      case MetricsUnsupported():
+        return Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 32.0),
             child: EmptyPagePlaceholder(
@@ -49,68 +74,36 @@ class _MemoryUsageByServiceContents extends StatelessWidget {
               iconData: Icons.error_outline_outlined,
             ),
           ),
-        ),
-      ]);
-    }
-    if (state is MetricsLoading) {
-      final servicesCount = context.read<ServicesBloc>().state.services.length;
-      if (servicesCount < 1) {
-        children.addAll([
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 32.0),
-              child: CircularProgressIndicator(),
-            ),
-          ),
-        ]);
-      } else {
-        children.addAll(
-          List.generate(
-            // We assume that every service has a slice, and there are also
-            // user and system slices
-            servicesCount + 2,
-            (final index) => const Skeletonizer(
-              enabled: true,
-              enableSwitchAnimation: true,
-              child: ServiceMemoryConsumptionTile.fake(),
-            ),
-          ),
         );
-      }
-    }
 
-    if (state is MetricsLoaded && state.memoryMetrics != null) {
-      final averageUsageByServices =
-          state.memoryMetrics!.averageMetricsByService;
-      final maxUsageByServices = state.memoryMetrics!.maxMetricsByService;
+      case MetricsLoading():
+        final servicesCount =
+            context.read<ServicesBloc>().state.services.length;
 
-      // For each service, gather average and max usages
-      for (final slice in averageUsageByServices.keys.sorted()) {
-        final DiskSize averageUsage =
-            DiskSize(byte: averageUsageByServices[slice]?.toInt() ?? 0);
-        final DiskSize maxUsage =
-            DiskSize(byte: maxUsageByServices[slice]?.toInt() ?? 0);
-
-        children.add(
-          ServiceMemoryConsumptionTile(
-            averageUsage: averageUsage,
-            maxUsage: maxUsage,
-            slice: slice,
-          ),
+        return BrandHeroScreen(
+          heroTitle: 'resource_chart.memory'.tr(),
+          children: [
+            PeriodSelector(
+              period: period,
+              onChange: cubit.changePeriod,
+            ),
+            if (servicesCount < 1)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else
+              for (int i = 0; i < servicesCount + 2; i++)
+                const Skeletonizer(
+                  enabled: true,
+                  enableSwitchAnimation: true,
+                  child: ServiceMemoryConsumptionTile.fake(),
+                ),
+          ],
         );
-      }
     }
-
-    return BrandHeroScreen(
-      heroTitle: 'resource_chart.memory'.tr(),
-      children: [
-        PeriodSelector(
-          period: period,
-          onChange: cubit.changePeriod,
-        ),
-        ...children,
-      ],
-    );
   }
 }
 
@@ -137,36 +130,41 @@ class ServiceMemoryConsumptionTile extends StatelessWidget {
   Widget build(final BuildContext context) {
     String? serviceName;
     Widget? icon;
-    Function()? onTap;
+    VoidCallback? onTap;
 
-    if (slice == 'system') {
-      serviceName = 'resource_chart.system'.tr();
-      icon = const Icon(BrandIcons.server);
-    } else if (slice == 'user') {
-      serviceName = 'resource_chart.ssh_users'.tr();
-      icon = const Icon(BrandIcons.terminal);
-    } else {
-      final service = context
-          .read<ServicesBloc>()
-          .state
-          .getServiceById(slice.replaceAll('_', '-'));
-      serviceName = service?.displayName ?? slice;
-      if (service != null) {
-        onTap = () {
-          context.pushRoute(ServiceRoute(serviceId: service.id));
-        };
-      }
-      icon = service?.svgIcon != null
-          ? SvgPicture.string(
-              service!.svgIcon,
-              width: 22.0,
-              height: 24.0,
-              colorFilter: ColorFilter.mode(
-                Theme.of(context).colorScheme.onSurface,
-                BlendMode.srcIn,
-              ),
-            )
-          : const Icon(BrandIcons.box);
+    switch (slice) {
+      case 'system':
+        serviceName = 'resource_chart.system'.tr();
+        icon = const Icon(BrandIcons.server);
+        break;
+      case 'user':
+        serviceName = 'resource_chart.ssh_users'.tr();
+        icon = const Icon(BrandIcons.terminal);
+        break;
+      default:
+        final service = context
+            .read<ServicesBloc>()
+            .state
+            .getServiceById(slice.replaceAll('_', '-'));
+        serviceName = service?.displayName ?? slice;
+
+        icon = service?.svgIcon != null
+            ? SvgPicture.string(
+                service!.svgIcon,
+                width: 22.0,
+                height: 24.0,
+                colorFilter: ColorFilter.mode(
+                  Theme.of(context).colorScheme.onSurface,
+                  BlendMode.srcIn,
+                ),
+              )
+            : const Icon(BrandIcons.box);
+        if (service != null) {
+          onTap = () {
+            context.pushRoute(ServiceRoute(serviceId: service.id));
+          };
+        }
+        break;
     }
 
     if (serviceName == slice && averageUsage.byte == 0 && maxUsage.byte == 0) {
