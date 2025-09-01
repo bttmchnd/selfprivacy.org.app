@@ -28,8 +28,8 @@
             }
           ],
           "hidden" : false,
-          "image-name" : "fixed vector.svg",
-          "name" : "fixed vector",
+          "image-name" : "key.svg",
+          "name" : "key",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -94,8 +94,8 @@
               "value" : true
             }
           ],
-          "image-name" : "2.svg",
-          "name" : "2",
+          "image-name" : "background.svg",
+          "name" : "background",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
