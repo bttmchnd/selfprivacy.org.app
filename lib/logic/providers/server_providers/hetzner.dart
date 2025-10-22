@@ -508,6 +508,24 @@ class HetznerServerProvider extends ServerProvider {
   }
 
   @override
+  Future<GenericResult<DateTime?>> powercycle(final int serverId) async {
+    DateTime? timestamp;
+    final result = await _adapter.api().powercycle(serverId);
+    if (!result.success) {
+      return GenericResult(
+        success: false,
+        data: timestamp,
+        code: result.code,
+        message: result.message,
+      );
+    }
+
+    timestamp = DateTime.now();
+
+    return GenericResult(success: true, data: timestamp);
+  }
+
+  @override
   Future<GenericResult<AdditionalPricing?>> getAdditionalPricing(
     final String location,
   ) async {

@@ -290,9 +290,23 @@ class HetznerApi extends RestApiMap {
   Future<GenericResult<void>> restart(final int serverId) async {
     final Dio client = await getClient();
     try {
-      await client.post('/servers/$serverId/actions/reset');
+      await client.post('/servers/$serverId/actions/reboot');
     } catch (e) {
       logger('Error while restarting server: $e');
+      return GenericResult(success: false, data: null, message: e.toString());
+    } finally {
+      close(client);
+    }
+
+    return GenericResult(success: true, data: null);
+  }
+
+  Future<GenericResult<void>> powercycle(final int serverId) async {
+    final Dio client = await getClient();
+    try {
+      await client.post('/servers/$serverId/actions/reset');
+    } catch (e) {
+      logger('Error while power cycling server: $e');
       return GenericResult(success: false, data: null, message: e.toString());
     } finally {
       close(client);

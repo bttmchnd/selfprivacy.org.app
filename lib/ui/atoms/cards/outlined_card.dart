@@ -4,16 +4,19 @@ class OutlinedCard extends StatelessWidget {
   const OutlinedCard({
     required this.child,
     this.borderColor,
+    this.backgroundColor,
     this.borderWidth,
     super.key,
   });
 
   final Widget child;
   final Color? borderColor;
+  final Color? backgroundColor;
   final double? borderWidth;
   @override
   Widget build(final BuildContext context) => Card.outlined(
     elevation: 0,
+    color: backgroundColor ?? null,
     shape: RoundedRectangleBorder(
       borderRadius: const BorderRadius.all(Radius.circular(12)),
       side: BorderSide(

@@ -251,7 +251,24 @@ class DigitalOceanApi extends RestApiMap {
         data: {'type': 'reboot'},
       );
     } catch (e) {
-      logger('Error while rebooting droplet: $e', error: e);
+      logger('Error while restarting droplet: $e', error: e);
+      return GenericResult(success: false, data: null, message: e.toString());
+    } finally {
+      close(client);
+    }
+
+    return GenericResult(success: true, data: null);
+  }
+
+  Future<GenericResult<void>> powercycle(final int serverId) async {
+    final Dio client = await getClient();
+    try {
+      await client.post(
+        '/droplets/$serverId/actions',
+        data: {'type': 'power_cycle'},
+      );
+    } catch (e) {
+      logger('Error while power cycling droplet: $e', error: e);
       return GenericResult(success: false, data: null, message: e.toString());
     } finally {
       close(client);

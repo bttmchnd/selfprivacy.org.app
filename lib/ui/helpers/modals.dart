@@ -12,7 +12,7 @@ void showPopUpAlert({
   final String? cancelButtonTitle,
 }) {
   getIt.get<NavigationService>().showPopUpDialog(
-    AlertDialog(
+    (final _) => AlertDialog(
       title: Text(alertTitle ?? 'basis.alert'.tr()),
       content: Text(description),
       actions: [

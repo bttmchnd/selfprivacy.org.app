@@ -10,6 +10,7 @@ import 'package:selfprivacy/logic/models/job.dart';
 import 'package:selfprivacy/logic/models/json/dns_records.dart';
 import 'package:selfprivacy/logic/models/json/server_job.dart';
 import 'package:selfprivacy/logic/providers/providers_controller.dart';
+import 'package:selfprivacy/logic/get_it/resources_model.dart';
 
 export 'package:provider/provider.dart';
 
@@ -91,6 +92,43 @@ class JobsCubit extends Cubit<JobsState> {
       }
     }
   }
+
+  Future<void> powercycleServer() async {
+    if (state is JobsStateEmpty) {
+      emit(
+        JobsStateLoading(
+          [PowercycleServerJob(status: JobStatusEnum.running)],
+          null,
+          const [],
+        ),
+      );
+      final serverId = getIt<ResourcesModel>().serverDetails!.id;
+      final powercycleResult = await ProvidersController.currentServerProvider!.powercycle(serverId);
+      if (powercycleResult.success && powercycleResult.data != null) {
+        emit(
+          JobsStateFinished(
+            [
+              PowercycleServerJob(
+                status: JobStatusEnum.finished,
+                message: powercycleResult.message,
+              ),
+            ],
+            null,
+            const [],
+          ),
+        );
+      } else {
+        emit(
+          JobsStateFinished(
+            [PowercycleServerJob(status: JobStatusEnum.error)],
+            null,
+            const [],
+          ),
+        );
+      }
+    }
+  }
+
 
   Future<void> upgradeServer() async {
     if (state is JobsStateEmpty) {

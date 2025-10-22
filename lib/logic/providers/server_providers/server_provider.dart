@@ -84,6 +84,12 @@ abstract class ServerProvider {
   /// answered the request.
   Future<GenericResult<DateTime?>> restart(final int serverId);
 
+  /// Tries to power cycle the requested accessible machine.
+  ///
+  /// If success, returns [DateTime] of when the server
+  /// answered the request.
+  Future<GenericResult<DateTime?>> powercycle(final int serverId);
+
   /// Returns [Price] information map of all additional resources, excluding
   /// main server type pricing
   Future<GenericResult<AdditionalPricing?>> getAdditionalPricing(

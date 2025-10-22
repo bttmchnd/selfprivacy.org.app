@@ -9,10 +9,14 @@ import 'package:selfprivacy/logic/cubit/client_jobs/client_jobs_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
 import 'package:selfprivacy/logic/models/job.dart';
 import 'package:selfprivacy/logic/models/json/server_job.dart';
+import 'package:selfprivacy/logic/models/hive/server_details.dart';
 import 'package:selfprivacy/ui/atoms/buttons/brand_button.dart';
 import 'package:selfprivacy/ui/atoms/icons/job_icon.dart';
-import 'package:selfprivacy/ui/helpers/modals.dart';
+import 'package:selfprivacy/ui/atoms/buttons/dialog_action_button.dart';
+import 'package:selfprivacy/ui/molecules/cards/radio_selection_card.dart';
 import 'package:selfprivacy/ui/molecules/cards/server_job_card.dart';
+import 'package:selfprivacy/config/get_it_config.dart';
+import 'package:selfprivacy/logic/get_it/resources_model.dart';
 
 class JobsContent extends StatelessWidget {
   const JobsContent({required this.controller, super.key});
@@ -158,9 +162,14 @@ class _JobsEmptyContent extends StatelessWidget {
   );
 }
 
-class _JobsEmptyActions extends StatelessWidget {
+class _JobsEmptyActions extends StatefulWidget {
   const _JobsEmptyActions();
 
+  @override
+  State<_JobsEmptyActions> createState() => _JobsEmptyActionsState();
+}
+
+class _JobsEmptyActionsState extends State<_JobsEmptyActions> {
   @override
   Widget build(final BuildContext context) => Column(
     children: [
@@ -172,12 +181,67 @@ class _JobsEmptyActions extends StatelessWidget {
       BrandButton.text(
         title: 'jobs.reboot_server'.tr(),
         onPressed: () {
-          showPopUpAlert(
-            alertTitle: 'jobs.reboot_server'.tr(),
-            description: 'modals.are_you_sure'.tr(),
-            actionButtonTitle: 'modals.reboot'.tr(),
-            actionButtonOnPressed:
-                () => {context.read<JobsCubit>().rebootServer()},
+          getIt.get<NavigationService>().showPopUpDialog(
+            (final _) {
+              bool _hardReboot = false;
+              final serverDetails = getIt<ResourcesModel>().serverDetails!;
+
+              final String? api_token = serverDetails.apiToken;
+              final bool isProviderKnown = (serverDetails.provider as ServerProviderType?).isSpecified;
+
+              final String _errorMessage =
+                isProviderKnown ? (api_token == null || api_token == '' ? 'jobs.hard_reboot_no_token_error'.tr() : '') : 'jobs.hard_reboot_unknown_provider_error'.tr();
+              final bool _error = _errorMessage != '';
+
+              return AlertDialog(
+                title: Center(
+                  child: Column(
+                    children: <Widget>[
+                      Icon(
+                        Icons.restart_alt,
+                      ),
+                      Text('jobs.reboot_server'.tr() + '?'),
+                    ],
+                  ),
+                ),
+                content: StatefulBuilder(
+                  builder: (_, StateSetter setState) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      RadioSelectionCard(
+                        isSelected: !_hardReboot,
+                        title: 'jobs.soft_reboot'.tr(),
+                        subtitle: 'jobs.soft_reboot_description'.tr(),
+                        onTap: () {
+                          setState(() { _hardReboot = false; });
+                        },
+                      ),
+                      const Gap(8),
+                      RadioSelectionCard(
+                        isSelected: _hardReboot,
+                        isAvailable: !_error,
+                        title: 'jobs.hard_reboot'.tr(),
+                        subtitle: 'jobs.hard_reboot_description'.tr(),
+                        onTap: () {
+                          setState(() { _hardReboot = true; });
+                        },
+                      ),
+                      if (_error) Text(_errorMessage),
+                    ],
+                  ),
+                ),
+                actions: [
+                  DialogActionButton(
+                    text: 'modals.reboot'.tr(),
+                    isRed: true,
+                    onPressed: () => _hardReboot ? context.read<JobsCubit>().powercycleServer() : context.read<JobsCubit>().rebootServer(),
+                  ),
+                  DialogActionButton(
+                    text: 'basis.cancel'.tr(),
+                  ),
+                ],
+              );
+            }
           );
         },
       ),

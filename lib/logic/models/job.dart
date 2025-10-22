@@ -116,6 +116,24 @@ class RebootServerJob extends ClientJob {
   }) => RebootServerJob(status: status, message: message, id: id);
 }
 
+class PowercycleServerJob extends ClientJob {
+  PowercycleServerJob({super.status, super.message, super.id})
+    : super(title: 'jobs.hard_reboot'.tr(), requiresRebuild: false);
+
+  @override
+  bool canAddTo(final List<ClientJob> jobs) =>
+      !jobs.any((final job) => job is PowercycleServerJob);
+
+  @override
+  Future<(bool, String)> execute() async => (false, 'unimplemented');
+
+  @override
+  PowercycleServerJob copyWithNewStatus({
+    required final JobStatusEnum status,
+    final String? message,
+  }) => PowercycleServerJob(status: status, message: message, id: id);
+}
+
 class DeleteUserJob extends ClientJob {
   DeleteUserJob({required this.user, super.status, super.message, super.id})
     : super(title: '${"jobs.delete_user".tr()} ${user.login}');
