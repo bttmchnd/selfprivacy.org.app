@@ -47,7 +47,7 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
   late double _currentSliderGbValue;
   double _pricePerGb = 1;
 
-  TextSelection? _selection = null;
+  TextSelection? _selection;
 
   final DiskSize maxSize = const DiskSize(byte: 500000000000);
   late DiskSize minSize;
@@ -113,16 +113,15 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
                   textInputAction: TextInputAction.next,
                   enabled: true,
                   keyboardType: TextInputType.number,
-                  // inputFormatters: [ FilteringTextInputFormatter.digitsOnly ],
                   inputFormatters: [ FilteringTextInputFormatter(RegExp(r'^[1-9][0-9]*$'), allow: true) ],
                   controller: _sizeController,
                   decoration: InputDecoration(
-                    suffixText: 'storage.gb'.tr(args: [""]),
+                    suffixText: 'storage.gb'.tr(args: ['']),
                     border: const OutlineInputBorder(),
                     errorText: _isError ? ' ' : null,
                     labelText: 'storage.size'.tr(),
                   ),
-                  onChanged: (text) {
+                  onChanged: (final text) {
                     setState(() {
                       _currentSliderGbValue = double.parse(text);
                       _selection = _sizeController.selection;
