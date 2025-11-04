@@ -1,14 +1,14 @@
 {
   nixConfig.bash-prompt = "\[selfprivacy\]$ ";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/c1ce56e9c606b4cd31f0950768911b1171b8db51";
+  # inputs.nixpkgs.url = "github:NixOS/nixpkgs/c1ce56e9c606b4cd31f0950768911b1171b8db51";
   inputs.flake-utils.url = "github:numtide/flake-utils";
 
   outputs = { self, nixpkgs, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         lib = nixpkgs.lib;
-        
+
         fromYAML = path: lib.importJSON (pkgs.runCommand "yml2json" { nativeBuildInputs = [pkgs.yq]; src = path; } ''cat $src | yq . > $out'');
 
         pubSpec = fromYAML ./pubspec.yaml;
@@ -19,7 +19,7 @@
           config.android_sdk.accept_license = true;
         };
 
-        spFlutter = pkgs.flutter324;
+        spFlutter = pkgs.flutter332;
 
         androidComposition = pkgs.androidenv.composeAndroidPackages {
           platformToolsVersion = "34.0.4";
@@ -76,6 +76,10 @@
             autoPubspecLock = ./pubspec.lock;
 
             src = ./.;
+
+            gitHashes = {
+              "sp_lints" = "sha256-henUl8JcN6YRSnymnVAiNjm8bmRJGPPjVhLP0EJcZk0=";
+            };
 
             desktopItem = pkgs.makeDesktopItem {
               name = "${pname}";
