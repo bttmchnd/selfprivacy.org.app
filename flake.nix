@@ -72,7 +72,6 @@
         nativeBuildDeps = with pkgs; [
           spFlutter
           spFlutter.dart
-          mesa
           bash
           curl
           git
