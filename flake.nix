@@ -33,7 +33,7 @@
           config.android_sdk.accept_license = true;
         };
 
-        spFlutter = pkgs.flutter332;
+        spFlutter = pkgs.flutter335;
 
         androidComposition = pkgs.androidenv.composeAndroidPackages {
           platformToolsVersion = "34.0.5";
