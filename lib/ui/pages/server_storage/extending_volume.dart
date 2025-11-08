@@ -80,8 +80,8 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
       final price = snapshot.data!;
       _pricePerGb = price.value;
       final currentSizeValue = _currentSliderGbValue.truncate().toString();
-      _sizeController.text = currentSizeValue;
-      _priceController.text = (_pricePerGb * double.parse(currentSizeValue)).toStringAsFixed(2);
+      _sizeController.text = _currentSliderGbValue == 0 ? '' : currentSizeValue;
+      _priceController.text = (_pricePerGb * _currentSliderGbValue.truncate()).toStringAsFixed(2);
       minSize = widget.diskVolumeToResize.sizeTotal + DiskSize.fromGibibyte(3);
       if (_currentSliderGbValue < 0) {
         _currentSliderGbValue = minSize.gibibyte;
@@ -122,9 +122,16 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
                     labelText: 'storage.size'.tr(),
                   ),
                   onChanged: (final text) {
+                    print(text);
                     setState(() {
-                      _currentSliderGbValue = double.parse(text);
-                      _selection = _sizeController.selection;
+                      if (text == '') {
+                        _currentSliderGbValue = 0;
+                        _selection = null;
+                      } else {
+                        _currentSliderGbValue = double.parse(text);
+                        _selection = _sizeController.selection;
+                      }
+
                       _updateErrorStatuses();
                     });
                   },
