@@ -56,7 +56,9 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
   final TextEditingController _priceController = TextEditingController();
 
   void _updateErrorStatuses() {
-    _isError = (minSize.gibibyte > _currentSliderGbValue) || (_currentSliderGbValue > maxSize.gibibyte);
+    _isError =
+        (minSize.gibibyte > _currentSliderGbValue) ||
+        (_currentSliderGbValue > maxSize.gibibyte);
   }
 
   @override
@@ -81,7 +83,8 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
       _pricePerGb = price.value;
       final currentSizeValue = _currentSliderGbValue.truncate().toString();
       _sizeController.text = _currentSliderGbValue == 0 ? '' : currentSizeValue;
-      _priceController.text = (_pricePerGb * _currentSliderGbValue.truncate()).toStringAsFixed(2);
+      _priceController.text = (_pricePerGb * _currentSliderGbValue.truncate())
+          .toStringAsFixed(2);
       minSize = widget.diskVolumeToResize.sizeTotal + DiskSize.fromGibibyte(3);
       if (_currentSliderGbValue < 0) {
         _currentSliderGbValue = minSize.gibibyte;
@@ -113,7 +116,12 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
                   textInputAction: TextInputAction.next,
                   enabled: true,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [ FilteringTextInputFormatter(RegExp(r'^[1-9][0-9]*$'), allow: true) ],
+                  inputFormatters: [
+                    FilteringTextInputFormatter(
+                      RegExp(r'^[1-9][0-9]*$'),
+                      allow: true,
+                    ),
+                  ],
                   controller: _sizeController,
                   decoration: InputDecoration(
                     suffixText: 'storage.gb'.tr(args: ['']),
@@ -178,8 +186,13 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
                         description:
                             'storage.extending_volume_modal_description'.tr(
                               namedArgs: {
-                                'size': 'storage.gb'.tr(args: [ currentSizeValue ]),
-                                'price': '${_priceController.text}' ' ' '${price.currency.shortcode}',
+                                'size': 'storage.gb'.tr(
+                                  args: [currentSizeValue],
+                                ),
+                                'price':
+                                    '${_priceController.text}'
+                                    ' '
+                                    '${price.currency.shortcode}',
                               },
                             ),
                         actionButtonTitle: 'basis.continue'.tr(),
