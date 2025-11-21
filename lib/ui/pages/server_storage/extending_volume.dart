@@ -122,7 +122,6 @@ class _ExtendingVolumePageState extends State<ExtendingVolumePage> {
                     labelText: 'storage.size'.tr(),
                   ),
                   onChanged: (final text) {
-                    print(text);
                     setState(() {
                       if (text == '') {
                         _currentSliderGbValue = 0;
