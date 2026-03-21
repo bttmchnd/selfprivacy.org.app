@@ -730,7 +730,9 @@
         "invalid_format_ssh": "Must follow the SSH key format",
         "root_name": "Cannot be 'root'",
         "length_not_equal": "Length is [], should be {}",
-        "length_longer": "Length is [], should be shorter than or equal to {}"
+        "length_longer": "Length is [], should be shorter than or equal to {}",
+        "too_small_amount": "The amount must not be less than {}",
+        "too_big_amount": "The amount must be {} at the most"
     },
     "support": {
         "title": "SelfPrivacy Support"

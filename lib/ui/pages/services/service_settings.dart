@@ -11,8 +11,8 @@ import 'package:selfprivacy/logic/models/service.dart';
 import 'package:selfprivacy/ui/layouts/brand_hero_screen.dart';
 import 'package:selfprivacy/ui/molecules/config_item_fields/basic_bool_config_item.dart';
 import 'package:selfprivacy/ui/molecules/config_item_fields/basic_enum_config_item.dart';
+import 'package:selfprivacy/ui/molecules/config_item_fields/basic_int_config_item.dart'; // TODO !!
 import 'package:selfprivacy/ui/molecules/config_item_fields/basic_string_config_item.dart';
-import 'package:selfprivacy/ui/molecules/config_item_fields/domain_string_config_item.dart';
 
 @RoutePage()
 class ServiceSettingsPage extends StatefulWidget {
@@ -110,11 +110,28 @@ class _ServiceSettingsPageState extends State<ServiceSettingsPage> {
           leading: const Icon(Icons.error),
         );
       case IntServiceConfigItem():
-        return ListTile(
-          title: Text(configItem.description),
-          subtitle: Text(configItem.id),
-          trailing: Text(configItem.value.toString()),
-          leading: const Icon(Icons.error),
+        // ignore: avoid_positional_boolean_parameters
+        void onChanged(final String value, final bool isFieldValid) {
+          if (isFieldValid) {
+            setState(() {
+              if (value == configItem.value) {
+                settings.remove(configItem.id);
+              } else {
+                settings[configItem.id] = value;
+              }
+              isFormValid = true;
+            });
+          } else {
+            setState(() {
+              isFormValid = false;
+            });
+          }
+        }
+        // TODO: integer with slider
+        return BasicStringConfigItem(
+          configItem: configItem,
+          newValue: settings[configItem.id],
+          onChanged: onChanged,
         );
     }
   }
