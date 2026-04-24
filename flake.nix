@@ -78,8 +78,8 @@
             (if pkgs.stdenv.isDarwin then cocoapods else "")
           ];
 
-          buildLibs =
-            (if pkgs.stdenv.isLinux then with pkgs; [
+          buildLibs = with pkgs;
+            (if pkgs.stdenv.isLinux then [
               gtk3
               glib
               pcre
@@ -172,9 +172,25 @@
           };
 
           packages = {
-            default = self'.packages.release;
+            default = self'.packages.build-linux-nix;
 
-            release = spFlutter.buildFlutterApplication rec {
+            run-test = pkgs.writeShellApplication {
+              name = "run-test";
+              runtimeInputs = testTools;
+              text = "flutter test --coverage";
+            };
+            run-analyze = pkgs.writeShellApplication {
+              name = "run-analyze";
+              runtimeInputs = analyzeTools;
+              text = "flutter analyze";
+            };
+            run-scanner = pkgs.writeShellApplication {
+              name = "run-scanner";
+              runtimeInputs = scannerTools;
+              text = "";
+            };
+
+            build-linux-nix = spFlutter.buildFlutterApplication rec {
               pname = spFlutterPubspec.name;
               version = spFlutterPubspec.version;
 
@@ -203,24 +219,8 @@
               '';
             };
 
-            run-tests = pkgs.writeShellApplication {
-              name = "run-tests";
-              runtimeInputs = testTools;
-              text = "flutter test --coverage";
-            };
-            run-analyze = pkgs.writeShellApplication {
-              name = "run-analyze";
-              runtimeInputs = analyzeTools;
-              text = "flutter analyze";
-            };
-            run-scanner = pkgs.writeShellApplication {
-              name = "run-scanner";
-              runtimeInputs = scannerTools;
-              text = "";
-            };
-
-            build-linux = pkgs.stdenv.mkDerivation {
-              name = "build-linux";
+            build-linux-generic = pkgs.stdenv.mkDerivation {
+              name = "build-linux-generic";
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
               phases = [ "installPhase" ];
@@ -317,7 +317,7 @@
                   flatpak-builder --force-clean --repo=flatpak-repo flatpak-build flatpak.yml
                   flatpak build-bundle flatpak-repo ${spFlutterPubspec.name}-${spFlutterPubspec.version}.flatpak org.selfprivacy.app
                 else
-                  echo "No binary to package! Build one using nix run .#build-linux"
+                  echo "No binary to package! Build one using nix run .#build-linux-generic"
                 fi
               '';
             };
@@ -325,7 +325,7 @@
             package-linux-appimage = nix-appimage.bundlers.${system}.default (
               pkgs.symlinkJoin {
                 name = "${spFlutterPubspec.name}";
-                paths = [ self'.packages.release ];
+                paths = [ self'.packages.build-linux-nix ];
                 nativeBuildInputs = [ pkgs.makeWrapper ];
                 postBuild = ''
                   wrapProgram $out/bin/${spFlutterPubspec.name} \
@@ -346,22 +346,17 @@
               '';
             };
 
-            sign-android-standalone-apk = pkgs.writeShellApplication {
+            sign-android-standalone = pkgs.writeShellApplication {
               name = "sign-android-standalone-apk";
               runtimeInputs = [ ];
               text = "";
             };
-            sign-android-fdroid-apk = pkgs.writeShellApplication {
+            sign-android-fdroid = pkgs.writeShellApplication {
               name = "sign-android-fdroid-apk";
               runtimeInputs = [ ];
               text = "";
             };
-            sign-android-google-apk = pkgs.writeShellApplication {
-              name = "sign-android-google-apk";
-              runtimeInputs = [ ];
-              text = "";
-            };
-            sign-android-google-aab = pkgs.writeShellApplication {
+            sign-android-google = pkgs.writeShellApplication {
               name = "sign-android-google-aab";
               runtimeInputs = [ ];
               text = "";
@@ -369,13 +364,14 @@
             # sign-macos = null;
             # sign-ios = null;
 
-            deploy-android-fdroid-apk = pkgs.writeShellApplication {
+            deploy-android-google = pkgs.writeShellApplication {
               name = "deploy-android-fdroid-apk";
               runtimeInputs = [ ];
               text = "";
             };
-            deploy-android-fdroid-repo = pkgs.writeShellApplication {
-              name = "deploy-android-fdroid-repo";
+
+            deploy-android-fdroid = pkgs.writeShellApplication {
+              name = "deploy-android-fdroid-apk";
               runtimeInputs = [ ];
               text = "";
             };
@@ -386,7 +382,7 @@
           apps = {
             run-test = {
               type = "app";
-              program = "${self'.packages.run-tests}/bin/run-tests";
+              program = "${self'.packages.run-test}/bin/run-test";
             };
             run-analyze = {
               type = "app";
@@ -410,9 +406,9 @@
               program = "${self'.packages.package-linux-archive}/bin/package-linux-archive";
             };
 
-            build-linux = {
+            build-linux-generic = {
               type = "app";
-              program = "${self'.packages.build-linux}/bin/build-linux";
+              program = "${self'.packages.build-linux-generic}/bin/build-linux-generic";
             };
             build-android-apk = {
               type = "app";
@@ -425,32 +421,29 @@
             # build-macos = null;
             # build-ios = null;
 
-            sign-android-standalone-apk = {
+            sign-android-standalone = {
               type = "app";
-              program = "${self'.packages.sign-android-standalone-apk}/bin/sign-android-standalone-apk";
+              program = "${self'.packages.sign-android-standalone-apk}/bin/sign-android-standalone";
             };
-            sign-android-fdroid-apk = {
+            sign-android-fdroid = {
               type = "app";
-              program = "${self'.packages.sign-android-fdroid-apk}/bin/sign-android-fdroid-apk";
+              program = "${self'.packages.sign-android-fdroid-apk}/bin/sign-android-fdroid";
             };
-            sign-android-google-apk = {
+            sign-android-google = {
               type = "app";
-              program = "${self'.packages.sign-android-google-apk}/bin/sign-android-google-apk";
-            };
-            sign-android-google-aab = {
-              type = "app";
-              program = "${self'.packages.sign-android-google-aab}/bin/sign-android-google-aab";
+              program = "${self'.packages.sign-android-google-aab}/bin/sign-android-google";
             };
             # sign-macos = null;
             # sign-ios = null;
 
-            deploy-android-fdroid-apk = {
+            deploy-android-google = {
               type = "app";
-              program = "${self'.packages.deploy-android-fdroid-apk}/bin/deploy-android-fdroid-apk";
+              program = "${self'.packages.deploy-android-fdroid}/bin/deploy-android-google";
             };
-            deploy-android-fdroid-repo = {
+
+            deploy-android-fdroid = {
               type = "app";
-              program = "${self'.packages.deploy-android-fdroid-repo}/bin/deploy-android-fdroid-repo";
+              program = "${self'.packages.deploy-android-fdroid}/bin/deploy-android-fdroid";
             };
             # deploy-macos = null;
             # deploy-ios = null;
@@ -486,7 +479,7 @@
                 export PUB_CACHE=''${PUB_CACHE:-"$HOME/.pub-cache"}
               '';
             };
-            #ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
+            #build-ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
             build-macos = pkgs.mkShell {
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
