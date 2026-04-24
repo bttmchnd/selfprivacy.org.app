@@ -59,25 +59,6 @@
             # abiVersions = [ "x86_64" ];
           };
 
-<<<<<<< Updated upstream
-        pkgs = import nixpkgs {
-          inherit system;
-          config.allowUnfree = true;
-          config.android_sdk.accept_license = true;
-        };
-
-        spFlutter = pkgs.flutter335;
-
-        androidComposition = pkgs.androidenv.composeAndroidPackages {
-          platformToolsVersion = "34.0.5";
-          buildToolsVersions = [ "34.0.0" ];
-          platformVersions = [
-            "34"
-            "33"
-            "32"
-            "31"
-            "30"
-=======
           buildTools = with pkgs; [
             spFlutter
             spFlutter.dart
@@ -95,7 +76,6 @@
             pkg-config
             libsecret
             (if pkgs.stdenv.isDarwin then cocoapods else "")
->>>>>>> Stashed changes
           ];
 
           buildLibs =
