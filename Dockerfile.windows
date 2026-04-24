@@ -1,0 +1,79 @@
+# Set preliminary environment variables
+ARG PRIVILEGES_SCRIPT="" \
+    TMP_UTILS_PATH="C:\\tmp-utils" \
+    TMP_FLUTTER_PATH="C:\\tmp-flutter" \
+    TMP_MSVC_PATH="C:\\ProgramData\\Microsoft\\VisualStudio\\Packages" \
+    MINGIT_PATH="C:\\git" \
+    FLUTTER_ROOT="C:\\flutter" \
+    PUB_CACHE="C:\\pubcache" \
+    MSVC_PATH="C:\\buildtools" \
+    PATH="C:\\git\\cmd;C:\\flutter\\bin;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0;C:\\WINDOWS\\System32\\OpenSSH"
+
+FROM mcr.microsoft.com/windows/servercore:ltsc2025-amd64 AS base
+
+USER ContainerAdministrator
+WORKDIR "C:\\"
+ARG PATH PRIVILEGES_SCRIPT TMP_UTILS_PATH MINGIT_PATH
+ENV PATH=$PATH PRIVILEGES_SCRIPT=$PRIVILEGES_SCRIPT TMP_UTILS_PATH=$TMP_UTILS_PATH MINGIT_PATH=$MINGIT_PATH
+
+RUN --mount=type=cache,id=tmp-utils,target=$TMP_UTILS_PATH \
+    # Install Git
+    curl -L "https://github.com/git-for-windows/git/releases/download/v2.53.0.windows.3/MinGit-2.53.0.3-64-bit.zip" --skip-existing -o "%TMP_UTILS_PATH%\git.zip" \
+    && mkdir "%MINGIT_PATH%" \
+    && tar -xf "%TMP_UTILS_PATH%\git.zip" -C "%MINGIT_PATH%" \
+    # Allow NTFS symlinks support needed for Flutter
+    && powershell -Command "$PrivilegesScript = [scriptblock]::Create($env:PRIVILEGES_SCRIPT); & $PrivilegesScript" \
+    # Allow Git long paths support needed for Flutter
+    && reg add "HKLM\System\CurrentControlSet\Control\FileSystem" /v LongPathsEnabled /t REG_DWORD /d 1 /f \
+    && git config --system core.longpaths true
+
+FROM base AS flutter
+
+USER ContainerAdministrator
+WORKDIR "C:\\"
+ARG PATH TMP_FLUTTER_PATH FLUTTER_ROOT
+ENV PATH=$PATH TMP_FLUTTER_PATH=$TMP_FLUTTER_PATH FLUTTER_ROOT=$FLUTTER_ROOT
+
+RUN --mount=type=cache,id=tmp-flutter,target=$TMP_FLUTTER_PATH \
+    # Install Flutter
+    curl -L "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.35.7-stable.zip" --skip-existing -o "%TMP_FLUTTER_PATH%\flutter.zip" \
+    && tar -xf "%TMP_FLUTTER_PATH%\flutter.zip" -C "C:\\" \
+    && icacls "%FLUTTER_ROOT%" /setowner "Users" /t /c
+
+FROM base AS msvc
+
+USER ContainerAdministrator
+WORKDIR "C:\\"
+ARG PATH TMP_MSVC_PATH TMP_UTILS_PATH MSVC_PATH
+ENV PATH=$PATH TMP_MSVC_PATH=$TMP_MSVC_PATH TMP_UTILS_PATH=$TMP_UTILS_PATH MSVC_PATH=$MSVC_PATH
+
+RUN --mount=type=cache,id=tmp-msvc,target=$TMP_MSVC_PATH --mount=type=cache,id=tmp-utils,target=$TMP_UTILS_PATH \
+    # Install MSVC
+    curl -L "https://aka.ms/vs/17/release/vs_buildtools.exe" --skip-existing -o "%TMP_UTILS_PATH%\vs_buildtools.exe" \
+    && powershell -Command \
+    "if (Test-Path $env:TMP_MSVC_PATH\_Instances) { Remove-Item -Path $env:TMP_MSVC_PATH\_Instances -Recurse -Force }; \
+    Start-Process -FilePath $env:TMP_UTILS_PATH\vs_buildtools.exe -ArgumentList \
+    \"--quiet --wait --norestart --installPath $env:MSVC_PATH --includeRecommended\", \
+    \"--add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.ATL\" -Wait -PassThru"
+
+FROM base AS agent
+
+USER ContainerAdministrator
+WORKDIR "C:\\"
+ARG PATH FLUTTER_ROOT PUB_CACHE MINGIT_PATH MSVC_PATH
+ENV PATH=$PATH FLUTTER_ROOT=$FLUTTER_ROOT PUB_CACHE=$PUB_CACHE MINGIT_PATH=$MINGIT_PATH MSVC_PATH=$MSVC_PATH \
+    MSVC_SCRIPT="$MSVC_PATH\\VC\\Auxiliary\\Build\\vcvars64.bat"
+
+COPY --from=msvc $MSVC_PATH $MSVC_PATH
+COPY --from=flutter $FLUTTER_ROOT $FLUTTER_ROOT
+VOLUME $PUB_CACHE
+
+USER ContainerUser
+WORKDIR "C:\User\ContainerUser"
+
+RUN call "%MSVC_SCRIPT%" \
+    # Get TLS certificates needed for Flutter
+    && curl -I -s -o NUL "https://pub.dev" \
+    && git config --global --add safe.directory "%FLUTTER_ROOT%" \
+    # Build Flutter tool
+    && flutter --version
