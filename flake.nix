@@ -35,6 +35,33 @@
           ...
         }:
         let
+          spCommands = [
+            "run-test"
+            "run-analyze"
+            "run-scanner"
+
+            "package-linux-flatpak"
+            "package-linux-appimage"
+            "package-linux-archive"
+
+            "build-linux-generic"
+            "build-android-apk"
+            "build-android-aab"
+            # "build-macos"
+            # "build-ios"
+
+            "sign-android-standalone"
+            "sign-android-fdroid"
+            "sign-android-google"
+            # "sign-macos"
+            # "sign-ios"
+
+            "deploy-android-google"
+            "deploy-android-fdroid"
+            # "deploy-macos"
+            # "deploy-ios"
+          ];
+
           spJava = pkgs.openjdk17_headless;
           spFlutter = pkgs.flutter335;
           spAndroidSDK = pkgs.androidenv.composeAndroidPackages {
@@ -78,33 +105,40 @@
             (if pkgs.stdenv.isDarwin then cocoapods else "")
           ];
 
-          buildLibs = with pkgs;
-            (if pkgs.stdenv.isLinux then [
-              gtk3
-              glib
-              pcre
-              util-linux
-              libselinux
-              libsepol
-              libthai
-              libdatrie
-              xorg.libXdmcp
-              xorg.libXtst
-              libxkbcommon
-              dbus
-              at-spi2-core
-              libsecret
-              jsoncpp
-              xorg.libX11
-              libepoxy
-              libgcrypt
-              libgpg-error
-              wayland
-              patchelf
-              wrapGAppsHook3
-              autoPatchelfHook
-              xdg-user-dirs
-              libsecret] else []);
+          buildLibs =
+            with pkgs;
+            (
+              if pkgs.stdenv.isLinux then
+                [
+                  gtk3
+                  glib
+                  pcre
+                  util-linux
+                  libselinux
+                  libsepol
+                  libthai
+                  libdatrie
+                  xorg.libXdmcp
+                  xorg.libXtst
+                  libxkbcommon
+                  dbus
+                  at-spi2-core
+                  libsecret
+                  jsoncpp
+                  xorg.libX11
+                  libepoxy
+                  libgcrypt
+                  libgpg-error
+                  wayland
+                  patchelf
+                  wrapGAppsHook3
+                  autoPatchelfHook
+                  xdg-user-dirs
+                  libsecret
+                ]
+              else
+                [ ]
+            );
 
           signTools = with pkgs; [
             apksigner
@@ -129,7 +163,8 @@
           ];
 
           archiveTools = with pkgs; [
-            gnutar xz
+            gnutar
+            xz
           ];
 
           testTools = with pkgs; [
@@ -209,13 +244,13 @@
               };
 
               postInstall = ''
-                patchShebangs $out/bin/$pname
-              chmod +x $out/bin/$pname
-              wrapProgram $out/bin/$pname --set PATH ${pkgs.lib.makeBinPath [ pkgs.xdg-user-dirs ]}
+                  patchShebangs $out/bin/$pname
+                chmod +x $out/bin/$pname
+                wrapProgram $out/bin/$pname --set PATH ${pkgs.lib.makeBinPath [ pkgs.xdg-user-dirs ]}
 
-              mkdir -p $out/share/applications
-              cp $desktopItem/share/applications/*.desktop $out/share/applications
-              substituteInPlace $out/share/applications/*.desktop --subst-var out
+                mkdir -p $out/share/applications
+                cp $desktopItem/share/applications/*.desktop $out/share/applications
+                substituteInPlace $out/share/applications/*.desktop --subst-var out
               '';
             };
 
@@ -231,8 +266,19 @@
                 #!/usr/bin/env bash
                 set -euo pipefail
 
-                export PATH="${pkgs.lib.makeBinPath (buildTools ++ buildLibs ++ [ pkgs.coreutils pkgs.bash ])}"
-                export PKG_CONFIG_PATH="${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)}"
+                export PATH="${
+                  pkgs.lib.makeBinPath (
+                    buildTools
+                    ++ buildLibs
+                    ++ [
+                      pkgs.coreutils
+                      pkgs.bash
+                    ]
+                  )
+                }"
+                export PKG_CONFIG_PATH="${
+                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
+                }"
                 export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
 
                 export TMP=\$(mktemp -d)
@@ -259,8 +305,19 @@
                 #!/usr/bin/env bash
                 set -euo pipefail
 
-                export PATH="${pkgs.lib.makeBinPath (buildTools ++ buildLibs ++ [ pkgs.coreutils pkgs.bash ])}"
-                export PKG_CONFIG_PATH="${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)}"
+                export PATH="${
+                  pkgs.lib.makeBinPath (
+                    buildTools
+                    ++ buildLibs
+                    ++ [
+                      pkgs.coreutils
+                      pkgs.bash
+                    ]
+                  )
+                }"
+                export PKG_CONFIG_PATH="${
+                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
+                }"
                 export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
 
                 export TMP=\$(mktemp -d)
@@ -290,8 +347,19 @@
                 #!/usr/bin/env bash
                 set -euo pipefail
 
-                export PATH="${pkgs.lib.makeBinPath (buildTools ++ buildLibs ++ [ pkgs.coreutils pkgs.bash ])}"
-                export PKG_CONFIG_PATH="${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)}"
+                export PATH="${
+                  pkgs.lib.makeBinPath (
+                    buildTools
+                    ++ buildLibs
+                    ++ [
+                      pkgs.coreutils
+                      pkgs.bash
+                    ]
+                  )
+                }"
+                export PKG_CONFIG_PATH="${
+                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
+                }"
                 export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
 
                 export TMP=\$(mktemp -d)
@@ -330,7 +398,7 @@
                 postBuild = ''
                   wrapProgram $out/bin/${spFlutterPubspec.name} \
                     --prefix LD_LIBRARY_PATH : "/usr/lib:/usr/lib/x86_64-linux-gnu:/usr/lib64"
-                  '';
+                '';
               }
             );
 
@@ -379,75 +447,10 @@
             # deploy-ios = null;
           };
 
-          apps = {
-            run-test = {
-              type = "app";
-              program = "${self'.packages.run-test}/bin/run-test";
-            };
-            run-analyze = {
-              type = "app";
-              program = "${self'.packages.run-analyze}/bin/run-analyze";
-            };
-            run-scanner = {
-              type = "app";
-              program = "${self'.packages.run-scanner}/bin/run-scanner";
-            };
-
-            package-linux-flatpak = {
-              type = "app";
-              program = "${self'.packages.package-linux-flatpak}/bin/package-linux-flatpak";
-            };
-            package-linux-appimage = {
-              type = "app";
-              program = "${self'.packages.package-linux-appimage}/bin/package-linux-appimage";
-            };
-            package-linux-archive = {
-              type = "app";
-              program = "${self'.packages.package-linux-archive}/bin/package-linux-archive";
-            };
-
-            build-linux-generic = {
-              type = "app";
-              program = "${self'.packages.build-linux-generic}/bin/build-linux-generic";
-            };
-            build-android-apk = {
-              type = "app";
-              program = "${self'.packages.build-android-apk}/bin/build-android-apk";
-            };
-            build-android-aab = {
-              type = "app";
-              program = "${self'.packages.build-android-aab}/bin/build-android-aab";
-            };
-            # build-macos = null;
-            # build-ios = null;
-
-            sign-android-standalone = {
-              type = "app";
-              program = "${self'.packages.sign-android-standalone-apk}/bin/sign-android-standalone";
-            };
-            sign-android-fdroid = {
-              type = "app";
-              program = "${self'.packages.sign-android-fdroid-apk}/bin/sign-android-fdroid";
-            };
-            sign-android-google = {
-              type = "app";
-              program = "${self'.packages.sign-android-google-aab}/bin/sign-android-google";
-            };
-            # sign-macos = null;
-            # sign-ios = null;
-
-            deploy-android-google = {
-              type = "app";
-              program = "${self'.packages.deploy-android-fdroid}/bin/deploy-android-google";
-            };
-
-            deploy-android-fdroid = {
-              type = "app";
-              program = "${self'.packages.deploy-android-fdroid}/bin/deploy-android-fdroid";
-            };
-            # deploy-macos = null;
-            # deploy-ios = null;
-          };
+          apps = lib.genAttrs spCommands (name: {
+            type = "app";
+            program = "${self'.packages.${name}}/bin/${name}";
+          });
 
           devShells = {
             analyze = pkgs.mkShell { nativeBuildInputs = analyzeTools; };
@@ -455,7 +458,8 @@
             test = pkgs.mkShell { nativeBuildInputs = testTools; };
             sign = pkgs.mkShell { nativeBuildInputs = signTools; };
             build-android = pkgs.mkShell {
-              nativeBuildInputs = buildTools ++ self'.packages.build-android-apk ++ self'.packages.build-android-aab;
+              nativeBuildInputs =
+                buildTools ++ self'.packages.build-android-apk ++ self'.packages.build-android-aab;
               buildInputs = buildLibs;
 
               JAVA_HOME = "${spJava.home}";
