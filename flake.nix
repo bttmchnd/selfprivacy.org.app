@@ -3,18 +3,16 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    #nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    nix-appimage.url = "github:ralismark/nix-appimage";
   };
 
   outputs =
     inputs@{
       self,
       nixpkgs,
-      #nixpkgs-unstable,
+      nixpkgs-unstable,
       flake-parts,
-      nix-appimage,
     }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [
@@ -89,8 +87,6 @@
           buildTools = with pkgs; [
             spFlutter
             spFlutter.dart
-            spAndroidSDK.androidsdk
-            spJava
             clang
             bash
             curl
@@ -103,6 +99,11 @@
             pkg-config
             libsecret
             (if pkgs.stdenv.isDarwin then cocoapods else "")
+          ];
+
+          androidBuildTools = with pkgs; [
+            spAndroidSDK.androidsdk
+            spJava
           ];
 
           buildLibs =
@@ -159,7 +160,17 @@
           ];
 
           flatpakTools = with pkgs; [
+            flatpak
             flatpak-builder
+            ostree
+            patchelf
+            cacert
+            appstream
+          ];
+
+          appimageTools = with pkgs; [
+            pkgs-unstable.linuxdeploy
+            patchelf
           ];
 
           archiveTools = with pkgs; [
@@ -182,6 +193,13 @@
             );
 
           spFlutterPubspec = toNixFromYAML ./pubspec.yaml;
+
+          shortSystem = builtins.head (lib.strings.splitString "-" system);
+          spFlatpakManifestFile = ./flatpak.yml;
+          spDesktopFile = ./org.selfprivacy.app.desktop;
+          spAppstreamFile = ./org.selfprivacy.app.metainfo.xml;
+          spIconPNGFile = ./assets/images/icon/logo_android.png;
+          spIconSVGFile = ./assets/images/icon/logo.svg;
         in
         {
           _module.args.pkgs = import inputs.nixpkgs {
@@ -193,16 +211,16 @@
             };
 
             overlays = [
-              # (final: prev: {
-              #   pkgs-unstable = import nixpkgs-unstable {
-              #     inherit system;
+              (final: prev: {
+                pkgs-unstable = import nixpkgs-unstable {
+                  inherit system;
 
-              #     config = {
-              #       allowUnfree = true;
-              #       android_sdk.accept_license = true;
-              #     };
-              #   };
-              # })
+                  config = {
+                    allowUnfree = true;
+                    android_sdk.accept_license = true;
+                  };
+                };
+              })
             ];
           };
 
@@ -377,9 +395,102 @@
               '';
             };
 
-            package-linux-flatpak = pkgs.writeShellApplication {
-              name = "package-linux-flatpak";
-              runtimeInputs = flatpakTools;
+            package-linux-flatpak-sdk =
+              let
+                commitSDK = "94938f2e7cc692b9c95f64a972e92528598979ff72daf4af8b463c3d8878d7e5";
+                commitRuntime = "1937643312594be1a9f3839b7c7c14f9d8fe123653bb03f4df42fa66dd7f917c";
+              in
+              pkgs.stdenv.mkDerivation rec {
+                pname = "${spFlutterPubspec.name}-flatpak-sdk";
+                version = "25.08";
+
+                nativeBuildInputs = flatpakTools;
+
+                outputHashMode = "recursive";
+                outputHashAlgo = "sha256";
+                outputHash = "sha256-+JDuN4zlG6LUIFtZaII5dZfGTiDNYQv0TQ7Wv00fJXc=";
+
+                builder = pkgs.writeShellScript "fetch-flatpak-sdk" ''
+                  export HOME=$TMPDIR
+                  export FLATPAK_USER_DIR=$HOME/flatpak
+
+                  mkdir -p $out/repo
+                  ostree init --repo=$out/repo --mode=archive
+                  ostree remote --repo=$out/repo add --set=gpg-verify=false flathub https://dl.flathub.org/repo/
+                  ostree pull --repo=$out/repo --mirror --depth=0 flathub runtime/org.freedesktop.Sdk/${shortSystem}/${version}@${commitSDK}
+                  ostree pull --repo=$out/repo --mirror --depth=0 flathub runtime/org.freedesktop.Platform/${shortSystem}/${version}@${commitRuntime}
+                  ostree summary --repo=$out/repo -u
+                '';
+              };
+
+            package-linux-flatpak =
+              let
+                spApplication = self'.packages.build-linux-nix;
+                flatpakSDK = self'.packages.package-linux-flatpak-sdk;
+
+                libsecretGit = pkgs.fetchFromGitLab {
+                  domain = "gitlab.gnome.org";
+                  owner = "GNOME";
+                  repo = "libsecret";
+                  rev = "0.21.7";
+                  hash = "sha256-uN5+P2VkpoLqYVoruVj0/RM8rMNZSFu0VjKWW30bJrE=";
+                };
+
+                libjsoncppGit = pkgs.fetchFromGitHub {
+                  owner = "open-source-parsers";
+                  repo = "jsoncpp";
+                  rev = "1.9.7";
+                  hash = "sha256-rf8d2UNTVEZhuiyChK2XnUbfGDvsfXnKADhaSp8qBwQ=";
+                };
+              in
+              pkgs.stdenv.mkDerivation rec {
+                pname = "${spApplication.name}-flatpak";
+                version = flatpakSDK.version;
+
+                nativeBuildInputs = flatpakTools;
+                unpackPhase = "true";
+
+                buildPhase = ''
+                  export HOME=$TMPDIR
+                  export FLATPAK_USER_DIR=$HOME/.local/share/flatpak
+                  export FLATPAK_SYSTEM_DIR=$HOME/.local/share/flatpak
+                  export XDG_DATA_HOME=$HOME/.local/share
+                  mkdir -p $FLATPAK_USER_DIR
+
+                  mkdir -p vendor/build/linux/x64/release/bundle vendor/assets/images/icon
+                  cp -pr ${spApplication}/app/selfprivacy/* vendor/build/linux/x64/release/bundle/
+                  cp -pr ${libjsoncppGit} vendor/libjsoncpp
+                  cp -pr ${libsecretGit} vendor/libsecret
+
+                  cp ${spFlatpakManifestFile} vendor/flatpak.yml
+                  # Appstream parsing fails on the logo.svg file for some reason, disable it
+                  sed -i -e "23s/-/#-/" -e "30,31s/^[[:space:]]./#/" vendor/flatpak.yml
+                  sed -i -e "45s/git/dir/" -e "46s/[^[:space:]].*/path: libsecret/" -e "47s/.*//" vendor/flatpak.yml
+                  sed -i -e "55s/git/dir/" -e "56s/[^[:space:]].*/path: libjsoncpp/" -e "57s/.*//" vendor/flatpak.yml
+
+                  cp ${spDesktopFile} vendor/org.selfprivacy.app.desktop
+                  cp ${spAppstreamFile} vendor/org.selfprivacy.app.metainfo.xml
+                  cp ${spIconPNGFile} vendor/assets/images/icon/logo_android.png
+                  #cp ${spIconSVGFile} vendor/assets/images/icon/logo.svg
+
+                  chmod -R +rw vendor/
+                  patchelf --set-rpath /app/lib:/usr/lib/x86_64-linux-gnu vendor/build/linux/x64/release/bundle/selfprivacy
+                  patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 vendor/build/linux/x64/release/bundle/selfprivacy
+
+                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub ${flatpakSDK}/repo
+                  flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${flatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${flatpakSDK.version}
+                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build vendor/flatpak.yml
+                '';
+
+                installPhase = ''
+                  mkdir -p $out
+                  flatpak build-bundle flatpak-repo $out/${pname}-${version}.flatpak org.selfprivacy.app
+                '';
+              };
+
+            package-linux-appimage = pkgs.writeShellApplication {
+              name = "package-linux-appimage";
+              runtimeInputs = appimageTools;
               text = ''
                 if [ -f "build/linux/x64/release/bundle/selfprivacy" ]; then
                   flatpak-builder --force-clean --repo=flatpak-repo flatpak-build flatpak.yml
@@ -389,18 +500,6 @@
                 fi
               '';
             };
-
-            package-linux-appimage = nix-appimage.bundlers.${system}.default (
-              pkgs.symlinkJoin {
-                name = "${spFlutterPubspec.name}";
-                paths = [ self'.packages.build-linux-nix ];
-                nativeBuildInputs = [ pkgs.makeWrapper ];
-                postBuild = ''
-                  wrapProgram $out/bin/${spFlutterPubspec.name} \
-                    --prefix LD_LIBRARY_PATH : "/usr/lib:/usr/lib/x86_64-linux-gnu:/usr/lib64"
-                '';
-              }
-            );
 
             package-linux-archive = pkgs.writeShellApplication {
               name = "package-linux-archive";
@@ -474,7 +573,7 @@
               '';
             };
             build-linux = pkgs.mkShell {
-              nativeBuildInputs = buildTools ++ flatpakTools ++ self'.packages.build-linux;
+              nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
 
               shellHook = ''
@@ -483,6 +582,16 @@
                 export PUB_CACHE=''${PUB_CACHE:-"$HOME/.pub-cache"}
               '';
             };
+
+            build-linux-flatpak = pkgs.mkShell {
+              nativeBuildInputs = flatpakTools;
+
+              shellHook = ''
+                export TMP=$(mktemp -d)
+                export HOME="$TMP"
+              '';
+            };
+
             #build-ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
             build-macos = pkgs.mkShell {
               nativeBuildInputs = buildTools;
