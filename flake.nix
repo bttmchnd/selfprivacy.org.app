@@ -492,7 +492,7 @@
                 };
               in
               pkgs.stdenv.mkDerivation rec {
-                pname = "${spApplicationNix.name}-linux-flatpak";
+                pname = "${spApplicationNix.name}-flatpak";
                 version = spFlatpakSDK.version;
 
                 nativeBuildInputs = flatpakTools;
