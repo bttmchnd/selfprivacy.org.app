@@ -17,22 +17,14 @@ modules:
   - name: selfprivacy
     buildsystem: simple
     build-commands:
-      - cp -pr * /app
-      - install -Dm644 logo.svg /app/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
-      - install -Dm644 logo_android.png /app/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
+#      - install -Dm644 org.selfprivacy.app.svg /app/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
+      - install -Dm644 org.selfprivacy.app.png /app/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
       - install -Dm644 org.selfprivacy.app.desktop /app/share/applications/org.selfprivacy.app.desktop
       - install -Dm644 org.selfprivacy.app.metainfo.xml /app/share/metainfo/org.selfprivacy.app.metainfo.xml
+      - cp -pr * /app
     sources:
       - type: dir
-        path: build/linux/x64/release/bundle
-      - type: file
-        path: assets/images/icon/logo.svg
-      - type: file
-        path: assets/images/icon/logo_android.png
-      - type: file
-        path: org.selfprivacy.app.desktop
-      - type: file
-        path: org.selfprivacy.app.metainfo.xml
+        path: vendor/
 
   - name: libsecret
     buildsystem: meson
@@ -40,9 +32,8 @@ modules:
       - "-Dvapi=false"
       - "-Dgtk_doc=false"
     sources:
-      - type: git
-        url: https://gitlab.gnome.org/GNOME/libsecret.git
-        tag: 0.21.7
+      - type: dir
+        path: libsecret
 
   - name: libjsoncpp
     buildsystem: meson
@@ -50,6 +41,5 @@ modules:
       - "--buildtype=release"
       - "--default-library=shared"
     sources:
-      - type: git
-        url: https://github.com/open-source-parsers/jsoncpp.git
-        tag: 1.9.7
+      - type: dir
+        path: libjsoncpp

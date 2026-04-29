@@ -56,16 +56,11 @@
           spJava = pkgs.openjdk17_headless;
           spFlutter = pkgs.flutter335;
           spAndroidSDK = pkgs.androidenv.composeAndroidPackages {
-            platformToolsVersion = "35.0.2";
-            buildToolsVersions = [ "34.0.0" ];
+            platformToolsVersion = "36.0.2";
+            buildToolsVersions = [ "36.0.0" ];
             platformVersions = [
               "36"
               "35"
-              "34"
-              "33"
-              "32"
-              "31"
-              "30"
             ];
             includeNDK = true;
             ndkVersions = [ "27.0.12077973" ];
@@ -203,7 +198,7 @@
           spFlutterPubspec = ./pubspec.yaml;
           spFlutterLockfile = ./pubspec.lock;
 
-          spFlatpakManifestFile = ./flatpak.yml;
+          spFlatpakManifestFile = ./flatpak-nix.yml;
           spFlatpakSDK = self'.packages.build-linux-flatpak-sdk;
 
           spDesktopFile = ./org.selfprivacy.app.desktop;
@@ -235,7 +230,7 @@
           };
 
           packages = {
-            default = self'.packages.build-linux-nix;
+            default = spApplicationNix;
 
             run-test = pkgs.writeShellApplication {
               name = "run-test";
@@ -290,7 +285,7 @@
 
               outputHashMode = "recursive";
               outputHashAlgo = "sha256";
-              outputHash = "sha256-TcZZMBtC6WkuP+DOmnwn00Ampv3Crmwc8pz1Lhw3/yA=";
+              outputHash = "sha256-QrCYznuWKdwGw2QMLFj78YAp7IyM2zpS5DIbXQVDH60=";
 
               phases = [ "buildPhase" ];
 
@@ -307,10 +302,10 @@
 
                 # Delete any non-deterministic miscellaneous files
                 find "$out" -name "*.stamp" -delete
-                find "$out" -name ".dart_tool" -type d -exec rm -rf {} + 2>/dev/null || true
-                find "$out" -name ".git" -type d -exec rm -rf {} + 2>/dev/null || true
-                find "$out" -name ".cache" -type d -exec rm -rf {} + 2>/dev/null || true
-                find "$out" -name "active_rootfs" -type d -exec rm -rf {} + 2>/dev/null || true
+                find "$out" -name ".dart_tool" -type d -exec rm -rf {} \; || true
+                find "$out" -name ".git" -type d -exec rm -rf {} \; || true
+                find "$out" -name ".cache" -type d -exec rm -rf {} \; || true
+                find "$out" -name "active_rootfs" -type d -exec rm -rf {} \; || true
                 find "$out" -name "*.snapshot" -delete
                 find "$out" -name "*.dill" -delete
                 find "$out" -name ".flutter-plugins-dependencies" -delete
@@ -319,7 +314,7 @@
                 # Here it should be unsafeDiscardReferences.out = true, but it doesn't work
                 # It rewrites all references to the Nix store to satisfy the building process
                 # It complains mainly because of the sp-lints Git hooks
-                grep -rl '/nix/store' "$out" | xargs -r sed -i 's|/nix/store/[a-z0-9]\{32\}-[^/:\"]*|/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-scrubbed|g'
+                grep -rl '/nix/store' "$out" | xargs -r sed -i 's|/nix/store/[a-z0-9]\{32\}-[^/:\"]*|/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-scrubbed|g' || true
               '';
             };
 
@@ -338,11 +333,10 @@
 
               buildPhase = ''
                 export HOME=$(mktemp -d)
-                export PUB_PRECACHED=${spApplicationGenericDeps}
                 export PUB_CACHE=$HOME/pubcache
 
-                cp -r $PUB_PRECACHED $PUB_CACHE
-                chmod -R u+rw $PUB_CACHE
+                mkdir $PUB_CACHE
+                ln -s ${spApplicationGenericDeps}/* $PUB_CACHE/
 
                 cp -r $src/. .
                 chmod -R u+rw .
@@ -459,18 +453,17 @@
 
                 outputHashMode = "recursive";
                 outputHashAlgo = "sha256";
-                outputHash = "sha256-+JDuN4zlG6LUIFtZaII5dZfGTiDNYQv0TQ7Wv00fJXc=";
+                outputHash = "sha256-E+eba/cTugIi0iR1eC+AovpBZagTf1pcAoDX3p+XesU=";
 
                 builder = pkgs.writeShellScript "fetch-flatpak-sdk" ''
                   export HOME=$TMPDIR
                   export FLATPAK_USER_DIR=$HOME/flatpak
 
                   mkdir -p $out/repo
-                  ostree init --repo=$out/repo --mode=archive
-                  ostree remote --repo=$out/repo add --set=gpg-verify=false flathub https://dl.flathub.org/repo/
-                  ostree pull --repo=$out/repo --mirror --depth=0 flathub runtime/org.freedesktop.Sdk/${shortSystem}/${version}@${commitSDK}
-                  ostree pull --repo=$out/repo --mirror --depth=0 flathub runtime/org.freedesktop.Platform/${shortSystem}/${version}@${commitRuntime}
-                  ostree summary --repo=$out/repo -u
+                  ostree init --repo=$out/ --mode=archive
+                  ostree remote --repo=$out/ add --set=gpg-verify=false flathub https://dl.flathub.org/repo/
+                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Sdk/${shortSystem}/${version}@${commitSDK}
+                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Platform/${shortSystem}/${version}@${commitRuntime}
                 '';
               };
 
@@ -491,8 +484,8 @@
                   hash = "sha256-rf8d2UNTVEZhuiyChK2XnUbfGDvsfXnKADhaSp8qBwQ=";
                 };
               in
-              pkgs.stdenv.mkDerivation rec {
-                pname = "${spApplicationNix.name}-flatpak";
+              pkgs.stdenv.mkDerivation {
+                pname = "${spApplicationMetadata.name}-flatpak";
                 version = spFlatpakSDK.version;
 
                 nativeBuildInputs = flatpakTools;
@@ -509,38 +502,39 @@
                   export XDG_DATA_HOME=$HOME/.local/share
                   mkdir -p $FLATPAK_USER_DIR
 
-                  mkdir -p vendor/build/linux/x64/release/bundle vendor/assets/images/icon
+                  mkdir vendor
 
-                  cp -pr ${spApplicationGeneric}/* vendor/build/linux/x64/release/bundle/
-                  cp -pr ${libjsoncppGit} vendor/libjsoncpp
-                  cp -pr ${libsecretGit} vendor/libsecret
-                  cp ${spFlatpakManifestFile} vendor/flatpak.yml
-                  chmod -R +rw vendor/
-
-                  # Appstream parsing fails on the logo.svg file for some reason, disable it
-                  sed -i -e "21s/-/#-/" -e "28,29s/^[[:space:]]./#/" vendor/flatpak.yml
-                  sed -i -e "43s/git/dir/" -e "44s/[^[:space:]].*/path: libsecret/" -e "45s/.*//" vendor/flatpak.yml
-                  sed -i -e "53s/git/dir/" -e "54s/[^[:space:]].*/path: libjsoncpp/" -e "55s/.*//" vendor/flatpak.yml
-
+                  cp -pr ${spApplicationGeneric}/* vendor/
+                  cp -pr ${libjsoncppGit} libjsoncpp
+                  cp -pr ${libsecretGit} libsecret
+                  cp ${spFlatpakManifestFile} flatpak-nix.yml
                   cp ${spDesktopFile} vendor/org.selfprivacy.app.desktop
                   cp ${spAppstreamFile} vendor/org.selfprivacy.app.metainfo.xml
-                  cp ${spIconPNGFile} vendor/assets/images/icon/logo_android.png
-                  #cp ${spIconSVGFile} vendor/assets/images/icon/logo.svg
+                  cp ${spIconPNGFile} vendor/org.selfprivacy.app.png
+                  #cp ${spIconSVGFile} vendor/org.selfprivacy.app.svg
 
-                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/org.selfprivacy.app
-                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/build/linux/x64/release/bundle/org.selfprivacy.app
+                  chmod -R +rw vendor/ libsecret/ libjsoncpp/
+
+                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
+                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
                   for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
-                    patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/lib/"$plib"
+                    patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
                   done
                 '';
 
                 installPhase = ''
                   mkdir -p $out
 
-                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub ${spFlatpakSDK}/repo
+                  mkdir -p $HOME/repo/{repo,objects,refs,extensions,state,tmp}
+                  ln -s ${spFlatpakSDK}/config $HOME/repo/
+                  ln -s ${spFlatpakSDK}/objects/* $HOME/repo/objects/
+                  ln -s ${spFlatpakSDK}/refs/* $HOME/repo/refs/
+                  ostree --repo=$HOME/repo/ summary -u
+
+                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub $HOME/repo
                   flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${spFlatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${spFlatpakSDK.version}
-                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build vendor/flatpak.yml
-                  flatpak build-bundle flatpak-repo $out/${pname}-${version}.flatpak org.selfprivacy.app
+                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build flatpak-nix.yml
+                  flatpak build-bundle flatpak-repo $out/${spApplicationMetadata.name}-${spApplicationMetadata.version}.flatpak org.selfprivacy.app
                 '';
               };
 
@@ -576,8 +570,8 @@
             };
 
             build-linux-appimage = pkgs.stdenv.mkDerivation {
-              name = "${spApplicationNix.name}-appimage";
-              version = spApplicationNix.version;
+              name = "${spApplicationMetadata.name}-appimage";
+              version = spApplicationMetadata.version;
 
               nativeBuildInputs = (appimageTools);
 
@@ -606,15 +600,15 @@
               installPhase = ''
                 mkdir -p $out
 
-                appimagetool --runtime-file $(which appimage-runtime) AppDir "${spApplicationNix.name}-${spApplicationNix.version}.AppImage"
+                appimagetool --runtime-file $(which appimage-runtime) AppDir "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage"
 
-                cp "${spApplicationNix.name}-${spApplicationNix.version}.AppImage" $out/
+                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage" $out/
               '';
             };
 
             build-linux-archive = pkgs.stdenv.mkDerivation {
-              name = "${spApplicationNix.name}-archive";
-              version = spApplicationNix.version;
+              name = "${spApplicationMetadata.name}-archive";
+              version = spApplicationMetadata.version;
 
               nativeBuildInputs = archiveTools;
 
@@ -642,8 +636,8 @@
               installPhase = ''
                 mkdir -p $out
 
-                tar -cvf "${spApplicationNix.name}-${spApplicationNix.version}.tar.xz" -C vendor/ .
-                cp "${spApplicationNix.name}-${spApplicationNix.version}.tar.xz" $out/
+                tar -cvf "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" -C vendor/ .
+                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" $out/
               '';
             };
 
