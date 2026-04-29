@@ -18,8 +18,6 @@ modules:
     buildsystem: simple
     build-commands:
       - cp -pr * /app
-      - mkdir /app/bin
-      - ln -s /app/selfprivacy /app/bin/org.selfprivacy.app
       - install -Dm644 logo.svg /app/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
       - install -Dm644 logo_android.png /app/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
       - install -Dm644 org.selfprivacy.app.desktop /app/share/applications/org.selfprivacy.app.desktop

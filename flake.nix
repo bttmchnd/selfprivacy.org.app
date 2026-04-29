@@ -357,7 +357,7 @@
                 mkdir -p $out/bin
                 cp -r build/linux/x64/release/bundle/* $out/
                 mv $out/selfprivacy $out/org.selfprivacy.app
-                ln -s $out/org.selfprivacy.app $out/bin/org.selfprivacy.app
+                ln -sr $out/org.selfprivacy.app $out/bin/org.selfprivacy.app
               '';
 
               meta = {
@@ -518,17 +518,17 @@
                   chmod -R +rw vendor/
 
                   # Appstream parsing fails on the logo.svg file for some reason, disable it
-                  sed -i -e "23s/-/#-/" -e "30,31s/^[[:space:]]./#/" vendor/flatpak.yml
-                  sed -i -e "45s/git/dir/" -e "46s/[^[:space:]].*/path: libsecret/" -e "47s/.*//" vendor/flatpak.yml
-                  sed -i -e "55s/git/dir/" -e "56s/[^[:space:]].*/path: libjsoncpp/" -e "57s/.*//" vendor/flatpak.yml
+                  sed -i -e "21s/-/#-/" -e "28,29s/^[[:space:]]./#/" vendor/flatpak.yml
+                  sed -i -e "43s/git/dir/" -e "44s/[^[:space:]].*/path: libsecret/" -e "45s/.*//" vendor/flatpak.yml
+                  sed -i -e "53s/git/dir/" -e "54s/[^[:space:]].*/path: libjsoncpp/" -e "55s/.*//" vendor/flatpak.yml
 
                   cp ${spDesktopFile} vendor/org.selfprivacy.app.desktop
                   cp ${spAppstreamFile} vendor/org.selfprivacy.app.metainfo.xml
                   cp ${spIconPNGFile} vendor/assets/images/icon/logo_android.png
                   #cp ${spIconSVGFile} vendor/assets/images/icon/logo.svg
 
-                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/selfprivacy
-                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/build/linux/x64/release/bundle/selfprivacy
+                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/org.selfprivacy.app
+                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/build/linux/x64/release/bundle/org.selfprivacy.app
                   for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
                     patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/lib/"$plib"
                   done
