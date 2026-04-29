@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    #nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
@@ -11,7 +11,7 @@
     inputs@{
       self,
       nixpkgs,
-      nixpkgs-unstable,
+      #nixpkgs-unstable,
       flake-parts,
     }:
     flake-parts.lib.mkFlake { inherit inputs; } {
@@ -33,20 +33,13 @@
           ...
         }:
         let
-          spCommands = [
+          spRunnables = [
             "run-test"
             "run-analyze"
             "run-scanner"
 
-            "package-linux-flatpak"
-            "package-linux-appimage"
-            "package-linux-archive"
-
-            "build-linux-generic"
             "build-android-apk"
             "build-android-aab"
-            # "build-macos"
-            # "build-ios"
 
             "sign-android-standalone"
             "sign-android-fdroid"
@@ -98,12 +91,15 @@
             ninja
             pkg-config
             libsecret
+            cacert
             (if pkgs.stdenv.isDarwin then cocoapods else "")
           ];
 
-          androidBuildTools = with pkgs; [
+          androidBuildTools = [
             spAndroidSDK.androidsdk
             spJava
+            self'.packages.build-android-apk
+            self'.packages.build-android-aab
           ];
 
           buildLibs =
@@ -150,7 +146,7 @@
             fdroidserver
           ];
 
-          analyzeTools = with pkgs; [
+          analyzeTools = [
             spFlutter
             spFlutter.dart
           ];
@@ -169,16 +165,21 @@
           ];
 
           appimageTools = with pkgs; [
-            pkgs-unstable.linuxdeploy
+            appstream
+            squashfsTools
             patchelf
+            self'.packages.appimagetool
+            self'.packages.appimage-runtime
+            which
           ];
 
           archiveTools = with pkgs; [
             gnutar
             xz
+            patchelf
           ];
 
-          testTools = with pkgs; [
+          testTools = [
             spFlutter
             spFlutter.dart
           ];
@@ -192,10 +193,19 @@
               } "cat $src | yq . > $out"
             );
 
-          spFlutterPubspec = toNixFromYAML ./pubspec.yaml;
-
           shortSystem = builtins.head (lib.strings.splitString "-" system);
+
+          spApplicationNix = self'.packages.build-linux-nix;
+          spApplicationGeneric = self'.packages.build-linux-generic;
+          spApplicationGenericDeps = self'.packages.build-linux-generic-deps;
+          spApplicationMetadata = toNixFromYAML ./pubspec.yaml;
+
+          spFlutterPubspec = ./pubspec.yaml;
+          spFlutterLockfile = ./pubspec.lock;
+
           spFlatpakManifestFile = ./flatpak.yml;
+          spFlatpakSDK = self'.packages.build-linux-flatpak-sdk;
+
           spDesktopFile = ./org.selfprivacy.app.desktop;
           spAppstreamFile = ./org.selfprivacy.app.metainfo.xml;
           spIconPNGFile = ./assets/images/icon/logo_android.png;
@@ -211,16 +221,16 @@
             };
 
             overlays = [
-              (final: prev: {
-                pkgs-unstable = import nixpkgs-unstable {
-                  inherit system;
+              # (final: prev: {
+              #   pkgs-unstable = import nixpkgs-unstable {
+              #     inherit system;
 
-                  config = {
-                    allowUnfree = true;
-                    android_sdk.accept_license = true;
-                  };
-                };
-              })
+              #     config = {
+              #       allowUnfree = true;
+              #       android_sdk.accept_license = true;
+              #     };
+              #   };
+              # })
             ];
           };
 
@@ -244,8 +254,8 @@
             };
 
             build-linux-nix = spFlutter.buildFlutterApplication rec {
-              pname = spFlutterPubspec.name;
-              version = spFlutterPubspec.version;
+              pname = spApplicationMetadata.name;
+              version = spApplicationMetadata.version;
 
               autoPubspecLock = ./pubspec.lock;
 
@@ -272,43 +282,87 @@
               '';
             };
 
+            build-linux-generic-deps = pkgs.stdenv.mkDerivation {
+              pname = "${spApplicationMetadata.name}-generic-deps";
+              version = spApplicationMetadata.version;
+
+              nativeBuildInputs = buildTools;
+
+              outputHashMode = "recursive";
+              outputHashAlgo = "sha256";
+              outputHash = "sha256-TcZZMBtC6WkuP+DOmnwn00Ampv3Crmwc8pz1Lhw3/yA=";
+
+              phases = [ "buildPhase" ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$out"
+
+                cp ${spFlutterPubspec} pubspec.yaml
+                cp ${spFlutterLockfile} pubspec.lock
+
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-linux-desktop &>/dev/null
+                flutter pub get --no-precompile --enforce-lockfile
+
+                # Delete any non-deterministic miscellaneous files
+                find "$out" -name "*.stamp" -delete
+                find "$out" -name ".dart_tool" -type d -exec rm -rf {} + 2>/dev/null || true
+                find "$out" -name ".git" -type d -exec rm -rf {} + 2>/dev/null || true
+                find "$out" -name ".cache" -type d -exec rm -rf {} + 2>/dev/null || true
+                find "$out" -name "active_rootfs" -type d -exec rm -rf {} + 2>/dev/null || true
+                find "$out" -name "*.snapshot" -delete
+                find "$out" -name "*.dill" -delete
+                find "$out" -name ".flutter-plugins-dependencies" -delete
+                find "$out" -exec touch -d '1970-01-01' {} +
+
+                # Here it should be unsafeDiscardReferences.out = true, but it doesn't work
+                # It rewrites all references to the Nix store to satisfy the building process
+                # It complains mainly because of the sp-lints Git hooks
+                grep -rl '/nix/store' "$out" | xargs -r sed -i 's|/nix/store/[a-z0-9]\{32\}-[^/:\"]*|/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-scrubbed|g'
+              '';
+            };
+
             build-linux-generic = pkgs.stdenv.mkDerivation {
-              name = "build-linux-generic";
+              name = "${spApplicationMetadata.name}-generic";
+              version = spApplicationMetadata.version;
+              src = ./.;
+
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
-              phases = [ "installPhase" ];
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_PRECACHED=${spApplicationGenericDeps}
+                export PUB_CACHE=$HOME/pubcache
+
+                cp -r $PUB_PRECACHED $PUB_CACHE
+                chmod -R u+rw $PUB_CACHE
+
+                cp -r $src/. .
+                chmod -R u+rw .
+
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-linux-desktop &>/dev/null
+                flutter pub get --offline --enforce-lockfile
+                flutter build linux --release --no-pub
+              '';
 
               installPhase = ''
                 mkdir -p $out/bin
-                cat > $out/bin/$name <<EOF
-                #!/usr/bin/env bash
-                set -euo pipefail
-
-                export PATH="${
-                  pkgs.lib.makeBinPath (
-                    buildTools
-                    ++ buildLibs
-                    ++ [
-                      pkgs.coreutils
-                      pkgs.bash
-                    ]
-                  )
-                }"
-                export PKG_CONFIG_PATH="${
-                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
-                }"
-                export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
-
-                export TMP=\$(mktemp -d)
-                export HOME="\$TMP"
-                export PUB_CACHE=''\${PUB_CACHE:-"\$HOME/.pub-cache"}
-
-                flutter build linux --release
-                patchelf --set-rpath /app/lib:/usr/lib/x86_64-linux-gnu build/linux/x64/release/bundle/selfprivacy
-                patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 build/linux/x64/release/bundle/selfprivacy
-                EOF
-                chmod +x $out/bin/$name
+                cp -r build/linux/x64/release/bundle/* $out/
+                mv $out/selfprivacy $out/org.selfprivacy.app
+                ln -s $out/org.selfprivacy.app $out/bin/org.selfprivacy.app
               '';
+
+              meta = {
+                mainProgram = "org.selfprivacy.app";
+              };
             };
 
             build-android-apk = pkgs.stdenv.mkDerivation {
@@ -375,10 +429,7 @@
                     ]
                   )
                 }"
-                export PKG_CONFIG_PATH="${
-                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
-                }"
-                export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
+
 
                 export TMP=\$(mktemp -d)
                 export HOME="\$TMP"
@@ -395,13 +446,13 @@
               '';
             };
 
-            package-linux-flatpak-sdk =
+            build-linux-flatpak-sdk =
               let
                 commitSDK = "94938f2e7cc692b9c95f64a972e92528598979ff72daf4af8b463c3d8878d7e5";
                 commitRuntime = "1937643312594be1a9f3839b7c7c14f9d8fe123653bb03f4df42fa66dd7f917c";
               in
               pkgs.stdenv.mkDerivation rec {
-                pname = "${spFlutterPubspec.name}-flatpak-sdk";
+                pname = "${spApplicationMetadata.name}-flatpak-sdk";
                 version = "25.08";
 
                 nativeBuildInputs = flatpakTools;
@@ -423,11 +474,8 @@
                 '';
               };
 
-            package-linux-flatpak =
+            build-linux-flatpak =
               let
-                spApplication = self'.packages.build-linux-nix;
-                flatpakSDK = self'.packages.package-linux-flatpak-sdk;
-
                 libsecretGit = pkgs.fetchFromGitLab {
                   domain = "gitlab.gnome.org";
                   owner = "GNOME";
@@ -444,11 +492,15 @@
                 };
               in
               pkgs.stdenv.mkDerivation rec {
-                pname = "${spApplication.name}-flatpak";
-                version = flatpakSDK.version;
+                pname = "${spApplicationNix.name}-linux-flatpak";
+                version = spFlatpakSDK.version;
 
                 nativeBuildInputs = flatpakTools;
-                unpackPhase = "true";
+
+                phases = [
+                  "buildPhase"
+                  "installPhase"
+                ];
 
                 buildPhase = ''
                   export HOME=$TMPDIR
@@ -458,11 +510,13 @@
                   mkdir -p $FLATPAK_USER_DIR
 
                   mkdir -p vendor/build/linux/x64/release/bundle vendor/assets/images/icon
-                  cp -pr ${spApplication}/app/selfprivacy/* vendor/build/linux/x64/release/bundle/
+
+                  cp -pr ${spApplicationGeneric}/* vendor/build/linux/x64/release/bundle/
                   cp -pr ${libjsoncppGit} vendor/libjsoncpp
                   cp -pr ${libsecretGit} vendor/libsecret
-
                   cp ${spFlatpakManifestFile} vendor/flatpak.yml
+                  chmod -R +rw vendor/
+
                   # Appstream parsing fails on the logo.svg file for some reason, disable it
                   sed -i -e "23s/-/#-/" -e "30,31s/^[[:space:]]./#/" vendor/flatpak.yml
                   sed -i -e "45s/git/dir/" -e "46s/[^[:space:]].*/path: libsecret/" -e "47s/.*//" vendor/flatpak.yml
@@ -473,43 +527,123 @@
                   cp ${spIconPNGFile} vendor/assets/images/icon/logo_android.png
                   #cp ${spIconSVGFile} vendor/assets/images/icon/logo.svg
 
-                  chmod -R +rw vendor/
-                  patchelf --set-rpath /app/lib:/usr/lib/x86_64-linux-gnu vendor/build/linux/x64/release/bundle/selfprivacy
-                  patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 vendor/build/linux/x64/release/bundle/selfprivacy
-
-                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub ${flatpakSDK}/repo
-                  flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${flatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${flatpakSDK.version}
-                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build vendor/flatpak.yml
+                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/selfprivacy
+                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/build/linux/x64/release/bundle/selfprivacy
+                  for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                    patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/build/linux/x64/release/bundle/lib/"$plib"
+                  done
                 '';
 
                 installPhase = ''
                   mkdir -p $out
+
+                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub ${spFlatpakSDK}/repo
+                  flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${spFlatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${spFlatpakSDK.version}
+                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build vendor/flatpak.yml
                   flatpak build-bundle flatpak-repo $out/${pname}-${version}.flatpak org.selfprivacy.app
                 '';
               };
 
-            package-linux-appimage = pkgs.writeShellApplication {
-              name = "package-linux-appimage";
-              runtimeInputs = appimageTools;
-              text = ''
-                if [ -f "build/linux/x64/release/bundle/selfprivacy" ]; then
-                  flatpak-builder --force-clean --repo=flatpak-repo flatpak-build flatpak.yml
-                  flatpak build-bundle flatpak-repo ${spFlutterPubspec.name}-${spFlutterPubspec.version}.flatpak org.selfprivacy.app
-                else
-                  echo "No binary to package! Build one using nix run .#build-linux-generic"
-                fi
+            appimagetool = pkgs.appimageTools.wrapType2 {
+              pname = "appimagetool";
+              version = "1.9.1";
+
+              src = pkgs.fetchurl {
+                url = "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage";
+                hash = "sha256-7UzoTw2cr/ZvULzKb/bzWq5UzoE1QIs/ozq/w8s4TrA=";
+              };
+            };
+
+            appimage-runtime = pkgs.stdenv.mkDerivation rec {
+              pname = "appimage-runtime";
+              version = "20251108";
+
+              src = pkgs.fetchurl {
+                url = "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64";
+                hash = "sha256-okGdzkdWg5WuecAf+ppaNB3TOVgTUv8QTQc1J1Qxd+U=";
+              };
+
+              phases = [
+                "installPhase"
+                "patchPhase"
+              ];
+
+              installPhase = ''
+                mkdir -p $out/bin
+                cp $src $out/bin/${pname}
+                chmod +x $out/bin/${pname}
               '';
             };
 
-            package-linux-archive = pkgs.writeShellApplication {
-              name = "package-linux-archive";
-              runtimeInputs = archiveTools;
-              text = ''
-                if [ -f "build/linux/x64/release/bundle/selfprivacy" ]; then
-                  tar -C build/linux/x64/release/bundle -vacf ${spFlutterPubspec.name}-${spFlutterPubspec.version}.tar.xz .
-                else
-                  echo "No binary to package! Build one using nix run .#build-linux"
-                fi
+            build-linux-appimage = pkgs.stdenv.mkDerivation {
+              name = "${spApplicationNix.name}-appimage";
+              version = spApplicationNix.version;
+
+              nativeBuildInputs = (appimageTools);
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                mkdir -p AppDir
+                cp -pr ${spApplicationGeneric}/* AppDir/
+                cp ${spDesktopFile} AppDir/org.selfprivacy.app.desktop
+                cp ${spAppstreamFile} AppDir/org.selfprivacy.app.metainfo.xml
+                cp ${spIconSVGFile} AppDir/org.selfprivacy.app.svg
+                chmod -R u+rw AppDir/
+
+                ln -sr AppDir/org.selfprivacy.app AppDir/AppRun
+
+                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' AppDir/org.selfprivacy.app
+                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' AppDir/org.selfprivacy.app
+                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' AppDir/lib/"$plib"
+                done
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                appimagetool --runtime-file $(which appimage-runtime) AppDir "${spApplicationNix.name}-${spApplicationNix.version}.AppImage"
+
+                cp "${spApplicationNix.name}-${spApplicationNix.version}.AppImage" $out/
+              '';
+            };
+
+            build-linux-archive = pkgs.stdenv.mkDerivation {
+              name = "${spApplicationNix.name}-archive";
+              version = spApplicationNix.version;
+
+              nativeBuildInputs = archiveTools;
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                mkdir -p vendor/usr/share/{applications,metainfo,icons} vendor/usr/share/icons/hicolor/{scalable,512x512}/apps/
+                cp -pr ${spApplicationGeneric}/* vendor/
+                cp ${spDesktopFile} vendor/usr/share/applications/org.selfprivacy.app.desktop
+                cp ${spAppstreamFile} vendor/usr/share/metainfo/org.selfprivacy.app.metainfo.xml
+                cp ${spIconPNGFile} vendor/usr/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
+                cp ${spIconSVGFile} vendor/usr/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
+                chmod -R +rw vendor/
+
+                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
+                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
+                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
+                done
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                tar -cvf "${spApplicationNix.name}-${spApplicationNix.version}.tar.xz" -C vendor/ .
+                cp "${spApplicationNix.name}-${spApplicationNix.version}.tar.xz" $out/
               '';
             };
 
@@ -546,19 +680,18 @@
             # deploy-ios = null;
           };
 
-          apps = lib.genAttrs spCommands (name: {
+          apps = lib.genAttrs spRunnables (name: {
             type = "app";
             program = "${self'.packages.${name}}/bin/${name}";
           });
 
           devShells = {
-            analyze = pkgs.mkShell { nativeBuildInputs = analyzeTools; };
-            scanner = pkgs.mkShell { nativeBuildInputs = scannerTools; };
-            test = pkgs.mkShell { nativeBuildInputs = testTools; };
-            sign = pkgs.mkShell { nativeBuildInputs = signTools; };
-            build-android = pkgs.mkShell {
-              nativeBuildInputs =
-                buildTools ++ self'.packages.build-android-apk ++ self'.packages.build-android-aab;
+            shell-analyze = pkgs.mkShell { nativeBuildInputs = analyzeTools; };
+            shell-scanner = pkgs.mkShell { nativeBuildInputs = scannerTools; };
+            shell-test = pkgs.mkShell { nativeBuildInputs = testTools; };
+            shell-sign = pkgs.mkShell { nativeBuildInputs = signTools; };
+            shell-build-android = pkgs.mkShell {
+              nativeBuildInputs = buildTools ++ androidBuildTools;
               buildInputs = buildLibs;
 
               JAVA_HOME = "${spJava.home}";
@@ -572,7 +705,7 @@
                 export PUB_CACHE=''${PUB_CACHE:-"$HOME/.pub-cache"}
               '';
             };
-            build-linux = pkgs.mkShell {
+            shell-build-linux = pkgs.mkShell {
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
 
@@ -583,7 +716,7 @@
               '';
             };
 
-            build-linux-flatpak = pkgs.mkShell {
+            shell-build-linux-flatpak = pkgs.mkShell {
               nativeBuildInputs = flatpakTools;
 
               shellHook = ''
@@ -592,12 +725,21 @@
               '';
             };
 
-            #build-ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
-            build-macos = pkgs.mkShell {
+            shell-build-linux-appimage = pkgs.mkShell {
+              nativeBuildInputs = appimageTools;
+
+              shellHook = ''
+                export TMP=$(mktemp -d)
+                export HOME="$TMP"
+              '';
+            };
+
+            #shell-build-ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
+            shell-build-macos = pkgs.mkShell {
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
             };
-            fdroid = pkgs.mkShell { nativeBuildInputs = fdroidTools; };
+            shell-fdroid = pkgs.mkShell { nativeBuildInputs = fdroidTools; };
           };
         };
     };
