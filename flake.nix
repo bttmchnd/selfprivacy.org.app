@@ -57,10 +57,14 @@
           spFlutter = pkgs.flutter335;
           spAndroidSDK = pkgs.androidenv.composeAndroidPackages {
             platformToolsVersion = "36.0.2";
-            buildToolsVersions = [ "36.0.0" ];
+            buildToolsVersions = [
+              "36.0.0"
+              "35.0.0"
+            ];
             platformVersions = [
               "36"
               "35"
+              "34"
             ];
             includeNDK = true;
             ndkVersions = [ "27.0.12077973" ];
@@ -93,8 +97,6 @@
           androidBuildTools = [
             spAndroidSDK.androidsdk
             spJava
-            self'.packages.build-android-apk
-            self'.packages.build-android-aab
           ];
 
           buildLibs =
@@ -192,9 +194,9 @@
 
           spApplicationNix = self'.packages.build-linux-nix;
           spApplicationGeneric = self'.packages.build-linux-generic;
-          spApplicationGenericDeps = self'.packages.build-linux-generic-deps;
           spApplicationMetadata = toNixFromYAML ./pubspec.yaml;
 
+          spFlutterDeps = self'.packages.build-flutter-deps;
           spFlutterPubspec = ./pubspec.yaml;
           spFlutterLockfile = ./pubspec.lock;
 
@@ -267,7 +269,7 @@
               };
 
               postInstall = ''
-                  patchShebangs $out/bin/$pname
+                patchShebangs $out/bin/$pname
                 chmod +x $out/bin/$pname
                 wrapProgram $out/bin/$pname --set PATH ${pkgs.lib.makeBinPath [ pkgs.xdg-user-dirs ]}
 
@@ -277,8 +279,8 @@
               '';
             };
 
-            build-linux-generic-deps = pkgs.stdenv.mkDerivation {
-              pname = "${spApplicationMetadata.name}-generic-deps";
+            build-flutter-deps = pkgs.stdenv.mkDerivation {
+              pname = "${spApplicationMetadata.name}-linux-deps";
               version = spApplicationMetadata.version;
 
               nativeBuildInputs = buildTools;
@@ -297,7 +299,7 @@
                 cp ${spFlutterLockfile} pubspec.lock
 
                 flutter config --no-analytics &>/dev/null
-                flutter config --enable-linux-desktop &>/dev/null
+                flutter config --enable-linux-desktop --enable-macos-desktop --enable-windows-desktop --enable-android --enable-ios &>/dev/null
                 flutter pub get --no-precompile --enforce-lockfile
 
                 # Delete any non-deterministic miscellaneous files
@@ -336,7 +338,7 @@
                 export PUB_CACHE=$HOME/pubcache
 
                 mkdir $PUB_CACHE
-                ln -s ${spApplicationGenericDeps}/* $PUB_CACHE/
+                ln -s ${spFlutterDeps}/* $PUB_CACHE/
 
                 cp -r $src/. .
                 chmod -R u+rw .
@@ -386,16 +388,22 @@
                 }"
                 export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
 
-                export TMP=\$(mktemp -d)
-                export HOME="\$TMP"
-                export PUB_CACHE=''\${PUB_CACHE:-"\$HOME/.pub-cache"}
+                export HOME=\$(mktemp -d)
+                export PUB_CACHE=\$HOME/pubcache
+
+                mkdir \$PUB_CACHE
+                cp -r ${spFlutterDeps}/* \$PUB_CACHE/
+                chmod -R u+w \$PUB_CACHE/
 
                 export JAVA_HOME="${spJava.home}"
                 export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
                 export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
                 export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
 
-                flutter build apk --release
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-android &>/dev/null
+                flutter pub get --offline --enforce-lockfile
+                flutter build apk --release --no-pub
                 EOF
                 chmod +x $out/bin/$name
               '';
@@ -424,16 +432,20 @@
                   )
                 }"
 
+                export HOME=$(mktemp -d)
+                export PUB_CACHE=$HOME/pubcache
 
-                export TMP=\$(mktemp -d)
-                export HOME="\$TMP"
-                export PUB_CACHE=''\${PUB_CACHE:-"\$HOME/.pub-cache"}
+                mkdir \$PUB_CACHE
+                cp -r ${spFlutterDeps}/* \$PUB_CACHE/
+                chmod -R u+w \$PUB_CACHE/
 
                 export JAVA_HOME="${spJava.home}"
                 export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
                 export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
                 export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
 
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-android &>/dev/null
                 flutter build appbundle --release
                 EOF
                 chmod +x $out/bin/$name
@@ -685,7 +697,7 @@
             shell-test = pkgs.mkShell { nativeBuildInputs = testTools; };
             shell-sign = pkgs.mkShell { nativeBuildInputs = signTools; };
             shell-build-android = pkgs.mkShell {
-              nativeBuildInputs = buildTools ++ androidBuildTools;
+              nativeBuildInputs = buildTools ++ androidBuildTools ++ [ self'.packages.build-android-apk self'.packages.build-android-aab ];
               buildInputs = buildLibs;
 
               JAVA_HOME = "${spJava.home}";
