@@ -33,10 +33,50 @@
           ...
         }:
         let
+          # What actually is needed to be passed during the build
+          spProjectFiles = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./android
+              ./assets
+              ./ios
+              ./lib
+              ./linux
+              ./macos
+              ./pubspec.lock
+              ./pubspec.yaml
+              ./test
+            ];
+          };
+
+          # Project named files and metadata
+          spApplicationNix = self'.packages.linux-nix;
+          spApplicationGeneric = self'.packages.linux-generic;
+          spApplicationMetadata = toNixFromYAML ./pubspec.yaml;
+
+          spFlutterDeps = self'.packages.flutter-deps;
+          spFlutterPubspec = ./pubspec.yaml;
+          spFlutterLockfile = ./pubspec.lock;
+
+          spCocoaMacosDeps = self'.packages.macos-cocoa-deps;
+          spCocoaIosDeps = self'.packages.ios-cocoa-deps;
+          spCocoaMacosLipoPatch = ./ci/darwin/project.pbxproj.macos.patch;
+          spCocoaIosLipoPatch = ./ci/darwin/project.pbxproj.ios.patch;
+          spCocoaLipoScript = ./ci/darwin/lipo;
+
+          spFlatpakManifestFile = ./ci/flatpak/flatpak-nix.yml;
+          spFlatpakSDK = self'.packages.linux-flatpak-sdk;
+
+          spDesktopFile = ./org.selfprivacy.app.desktop;
+          spAppstreamFile = ./org.selfprivacy.app.metainfo.xml;
+          spIconPNGFile = ./assets/images/icon/logo_android.png;
+          spIconSVGFile = ./assets/images/icon/logo.svg;
+
+          # `nix run` applications
           spRunnables = [
-            "run-test"
-            "run-analyze"
-            "run-scanner"
+            "flutter-test"
+            "flutter-analyze"
+            "sonarcube-scan"
 
             "build-android-apk"
             "build-android-aab"
@@ -53,7 +93,9 @@
             # "deploy-ios"
           ];
 
+          # Named dependencies
           spJava = pkgs.openjdk17_headless;
+          spXcode = pkgs.darwin.xcode_26_1_Apple_silicon;
           spFlutter = pkgs.flutter335;
           spAndroidSDK = pkgs.androidenv.composeAndroidPackages {
             platformToolsVersion = "36.0.2";
@@ -76,22 +118,48 @@
             # abiVersions = [ "x86_64" ];
           };
 
+          # Dependency groups
           buildTools = with pkgs; [
             spFlutter
             spFlutter.dart
-            clang
-            bash
+            util-linux
+            findutils
+            gnugrep
+            coreutils
             curl
+            bash
             git
+            cacert
             unzip
             which
             xz
-            cmake
-            ninja
-            pkg-config
-            libsecret
-            cacert
-            (if pkgs.stdenv.isDarwin then cocoapods else "")
+            lndir
+
+            (
+              if stdenv.isLinux then
+                [
+                  clang
+                  cmake
+                  ninja
+                  pkg-config
+                  libsecret
+                ]
+              else
+                ""
+            )
+            (
+              if stdenv.isDarwin then
+                [
+                  ruby
+                  cocoapods
+                  rsync
+                  darwin.DarwinTools
+                  darwin.sigtool
+                  xcbuild
+                ]
+              else
+                ""
+            )
           ];
 
           androidBuildTools = [
@@ -181,6 +249,7 @@
             spFlutter.dart
           ];
 
+          # Handy functions, variables, and utilities
           toNixFromYAML =
             path:
             pkgs.lib.importJSON (
@@ -191,22 +260,6 @@
             );
 
           shortSystem = builtins.head (lib.strings.splitString "-" system);
-
-          spApplicationNix = self'.packages.build-linux-nix;
-          spApplicationGeneric = self'.packages.build-linux-generic;
-          spApplicationMetadata = toNixFromYAML ./pubspec.yaml;
-
-          spFlutterDeps = self'.packages.build-flutter-deps;
-          spFlutterPubspec = ./pubspec.yaml;
-          spFlutterLockfile = ./pubspec.lock;
-
-          spFlatpakManifestFile = ./flatpak-nix.yml;
-          spFlatpakSDK = self'.packages.build-linux-flatpak-sdk;
-
-          spDesktopFile = ./org.selfprivacy.app.desktop;
-          spAppstreamFile = ./org.selfprivacy.app.metainfo.xml;
-          spIconPNGFile = ./assets/images/icon/logo_android.png;
-          spIconSVGFile = ./assets/images/icon/logo.svg;
         in
         {
           _module.args.pkgs = import inputs.nixpkgs {
@@ -234,37 +287,98 @@
           packages = {
             default = spApplicationNix;
 
-            run-test = pkgs.writeShellApplication {
-              name = "run-test";
+            # Generic runnables
+            flutter-test = pkgs.writeShellApplication {
+              name = "flutter-test";
               runtimeInputs = testTools;
               text = "flutter test --coverage";
             };
-            run-analyze = pkgs.writeShellApplication {
-              name = "run-analyze";
+
+            flutter-analyze = pkgs.writeShellApplication {
+              name = "flutter-analyze";
               runtimeInputs = analyzeTools;
               text = "flutter analyze";
             };
-            run-scanner = pkgs.writeShellApplication {
-              name = "run-scanner";
+
+            sonarcube-scan = pkgs.writeShellApplication {
+              name = "sonarcube-scan";
               runtimeInputs = scannerTools;
               text = "";
             };
 
-            build-linux-nix = spFlutter.buildFlutterApplication rec {
+            # Generic packages with dependencies for all platforms
+            flutter-deps = pkgs.stdenv.mkDerivation {
+              pname = "${spApplicationMetadata.name}-flutter-deps";
+              version = spApplicationMetadata.version;
+
+              nativeBuildInputs = buildTools;
+
+              outputHashMode = "recursive";
+              outputHashAlgo = "sha256";
+              outputHash = "sha256-flOH0vo8i6C6tH/iqAx8CGnp1iOLAj4cDH28isFM/dA=";
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME="$PWD"
+                export PUB_CACHE="$HOME/pubcache"
+
+                cp ${spFlutterPubspec} pubspec.yaml
+                cp ${spFlutterLockfile} pubspec.lock
+
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-linux-desktop --enable-macos-desktop --enable-windows-desktop --enable-android --enable-ios &>/dev/null
+                flutter pub get --no-precompile --enforce-lockfile
+
+                # Delete any non-deterministic miscellaneous files
+                find "$PUB_CACHE" -type f \( -name "*.stamp" -o \
+                                             -name "*.snapshot" -o \
+                                             -name "*.dill" -o \
+                                             -name ".flutter-plugins-dependencies" \) -exec rm -f {} + || true
+
+                find "$PUB_CACHE" -type d \( -name ".dart_tool" -o \
+                                             -name ".dart-tool" -o \
+                                             -name ".git" -o \
+                                             -name ".cache" -o \
+                                             -name "active_roots" \) -exec rm -rf {} + || true
+
+                # Here it should be unsafeDiscardReferences.out = true, but it doesn't work
+                # It rewrites all references to the Nix store to satisfy the building process
+                # It complains mainly because of the sp-lints Git hooks
+                grep -rl '/nix/store' "$PUB_CACHE" | xargs -r sed -i 's|/nix/store/[a-z0-9]\{32\}-[^/:\"]*|/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-scrubbed|g' || true
+              '';
+
+              installPhase = ''
+                mv $PUB_CACHE $out
+              '';
+            };
+
+            # Linux packages
+            linux-nix = spFlutter.buildFlutterApplication {
               pname = spApplicationMetadata.name;
               version = spApplicationMetadata.version;
 
+              meta = {
+                platforms = [
+                  "x86_64-linux"
+                  "aarch64-linux"
+                ];
+              };
+
               autoPubspecLock = ./pubspec.lock;
 
-              src = ./.;
+              src = spProjectFiles;
 
               gitHashes = {
                 "sp_lints" = "sha256-henUl8JcN6YRSnymnVAiNjm8bmRJGPPjVhLP0EJcZk0=";
               };
 
               desktopItem = pkgs.makeDesktopItem {
-                name = "${pname}";
-                exec = "@out@/bin/${pname}";
+                name = "${spApplicationMetadata.name}";
+                exec = "@out@/bin/${spApplicationMetadata.name}";
                 desktopName = "SelfPrivacy";
               };
 
@@ -279,51 +393,17 @@
               '';
             };
 
-            build-flutter-deps = pkgs.stdenv.mkDerivation {
-              pname = "${spApplicationMetadata.name}-linux-deps";
-              version = spApplicationMetadata.version;
-
-              nativeBuildInputs = buildTools;
-
-              outputHashMode = "recursive";
-              outputHashAlgo = "sha256";
-              outputHash = "sha256-QrCYznuWKdwGw2QMLFj78YAp7IyM2zpS5DIbXQVDH60=";
-
-              phases = [ "buildPhase" ];
-
-              buildPhase = ''
-                export HOME=$(mktemp -d)
-                export PUB_CACHE="$out"
-
-                cp ${spFlutterPubspec} pubspec.yaml
-                cp ${spFlutterLockfile} pubspec.lock
-
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-linux-desktop --enable-macos-desktop --enable-windows-desktop --enable-android --enable-ios &>/dev/null
-                flutter pub get --no-precompile --enforce-lockfile
-
-                # Delete any non-deterministic miscellaneous files
-                find "$out" -name "*.stamp" -delete
-                find "$out" -name ".dart_tool" -type d -exec rm -rf {} \; || true
-                find "$out" -name ".git" -type d -exec rm -rf {} \; || true
-                find "$out" -name ".cache" -type d -exec rm -rf {} \; || true
-                find "$out" -name "active_rootfs" -type d -exec rm -rf {} \; || true
-                find "$out" -name "*.snapshot" -delete
-                find "$out" -name "*.dill" -delete
-                find "$out" -name ".flutter-plugins-dependencies" -delete
-                find "$out" -exec touch -d '1970-01-01' {} +
-
-                # Here it should be unsafeDiscardReferences.out = true, but it doesn't work
-                # It rewrites all references to the Nix store to satisfy the building process
-                # It complains mainly because of the sp-lints Git hooks
-                grep -rl '/nix/store' "$out" | xargs -r sed -i 's|/nix/store/[a-z0-9]\{32\}-[^/:\"]*|/nix/store/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-scrubbed|g' || true
-              '';
-            };
-
-            build-linux-generic = pkgs.stdenv.mkDerivation {
+            linux-generic = pkgs.stdenv.mkDerivation {
               name = "${spApplicationMetadata.name}-generic";
               version = spApplicationMetadata.version;
-              src = ./.;
+              src = spProjectFiles;
+
+              meta = {
+                platforms = [
+                  "x86_64-linux"
+                  "aarch64-linux"
+                ];
+              };
 
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
@@ -361,6 +441,479 @@
               };
             };
 
+            linux-flatpak-sdk =
+              let
+                commitSDK = "94938f2e7cc692b9c95f64a972e92528598979ff72daf4af8b463c3d8878d7e5";
+                commitRuntime = "1937643312594be1a9f3839b7c7c14f9d8fe123653bb03f4df42fa66dd7f917c";
+              in
+              pkgs.stdenv.mkDerivation rec {
+                pname = "${spApplicationMetadata.name}-flatpak-sdk";
+                version = "25.08";
+
+                nativeBuildInputs = flatpakTools;
+
+                outputHashMode = "recursive";
+                outputHashAlgo = "sha256";
+                outputHash = "sha256-E+eba/cTugIi0iR1eC+AovpBZagTf1pcAoDX3p+XesU=";
+
+                builder = pkgs.writeShellScript "fetch-flatpak-sdk" ''
+                  export HOME=$TMPDIR
+                  export FLATPAK_USER_DIR=$HOME/flatpak
+
+                  mkdir -p $out/repo
+                  ostree init --repo=$out/ --mode=archive
+                  ostree remote --repo=$out/ add --set=gpg-verify=false flathub https://dl.flathub.org/repo/
+                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Sdk/${shortSystem}/${version}@${commitSDK}
+                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Platform/${shortSystem}/${version}@${commitRuntime}
+                '';
+              };
+
+            linux-flatpak =
+              let
+                libsecretGit = pkgs.fetchFromGitLab {
+                  domain = "gitlab.gnome.org";
+                  owner = "GNOME";
+                  repo = "libsecret";
+                  rev = "0.21.7";
+                  hash = "sha256-uN5+P2VkpoLqYVoruVj0/RM8rMNZSFu0VjKWW30bJrE=";
+                };
+
+                libjsoncppGit = pkgs.fetchFromGitHub {
+                  owner = "open-source-parsers";
+                  repo = "jsoncpp";
+                  rev = "1.9.7";
+                  hash = "sha256-rf8d2UNTVEZhuiyChK2XnUbfGDvsfXnKADhaSp8qBwQ=";
+                };
+              in
+              pkgs.stdenv.mkDerivation {
+                pname = "${spApplicationMetadata.name}-flatpak";
+                version = spFlatpakSDK.version;
+
+                nativeBuildInputs = flatpakTools;
+
+                phases = [
+                  "buildPhase"
+                  "installPhase"
+                ];
+
+                buildPhase = ''
+                  export HOME=$TMPDIR
+                  export FLATPAK_USER_DIR=$HOME/.local/share/flatpak
+                  export FLATPAK_SYSTEM_DIR=$HOME/.local/share/flatpak
+                  export XDG_DATA_HOME=$HOME/.local/share
+                  mkdir -p $FLATPAK_USER_DIR
+
+                  mkdir vendor
+
+                  cp -r ${spApplicationGeneric}/* vendor/
+                  cp -r ${libjsoncppGit} libjsoncpp
+                  cp -r ${libsecretGit} libsecret
+                  cp ${spFlatpakManifestFile} flatpak-nix.yml
+                  cp ${spDesktopFile} vendor/org.selfprivacy.app.desktop
+                  cp ${spAppstreamFile} vendor/org.selfprivacy.app.metainfo.xml
+                  cp ${spIconPNGFile} vendor/org.selfprivacy.app.png
+                  #cp ${spIconSVGFile} vendor/org.selfprivacy.app.svg
+
+                  chmod -R +rw vendor/ libsecret/ libjsoncpp/
+
+                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
+                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
+                  for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                    patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
+                  done
+                '';
+
+                installPhase = ''
+                  mkdir -p $out
+
+                  mkdir -p $HOME/repo/{repo,objects,refs,extensions,state,tmp}
+                  ln -s ${spFlatpakSDK}/config $HOME/repo/
+                  ln -s ${spFlatpakSDK}/objects/* $HOME/repo/objects/
+                  ln -s ${spFlatpakSDK}/refs/* $HOME/repo/refs/
+                  ostree --repo=$HOME/repo/ summary -u
+
+                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub $HOME/repo
+                  flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${spFlatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${spFlatpakSDK.version}
+                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build flatpak-nix.yml
+                  flatpak build-bundle flatpak-repo $out/${spApplicationMetadata.name}-${spApplicationMetadata.version}.flatpak org.selfprivacy.app
+                '';
+              };
+
+            appimagetool = pkgs.appimageTools.wrapType2 {
+              pname = "appimagetool";
+              version = "1.9.1";
+
+              src = pkgs.fetchurl {
+                url = "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage";
+                hash = "sha256-7UzoTw2cr/ZvULzKb/bzWq5UzoE1QIs/ozq/w8s4TrA=";
+              };
+            };
+
+            appimage-runtime = pkgs.stdenv.mkDerivation rec {
+              pname = "appimage-runtime";
+              version = "20251108";
+
+              src = pkgs.fetchurl {
+                url = "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64";
+                hash = "sha256-okGdzkdWg5WuecAf+ppaNB3TOVgTUv8QTQc1J1Qxd+U=";
+              };
+
+              phases = [
+                "installPhase"
+                "patchPhase"
+              ];
+
+              installPhase = ''
+                mkdir -p $out/bin
+                cp $src $out/bin/${pname}
+                chmod +x $out/bin/${pname}
+              '';
+            };
+
+            linux-appimage = pkgs.stdenv.mkDerivation {
+              name = "${spApplicationMetadata.name}-appimage";
+              version = spApplicationMetadata.version;
+
+              nativeBuildInputs = (appimageTools);
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                mkdir -p AppDir
+                cp -r ${spApplicationGeneric}/* AppDir/
+                cp ${spDesktopFile} AppDir/org.selfprivacy.app.desktop
+                cp ${spAppstreamFile} AppDir/org.selfprivacy.app.metainfo.xml
+                cp ${spIconSVGFile} AppDir/org.selfprivacy.app.svg
+                chmod -R u+rw AppDir/
+
+                ln -sr AppDir/org.selfprivacy.app AppDir/AppRun
+
+                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' AppDir/org.selfprivacy.app
+                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' AppDir/org.selfprivacy.app
+                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' AppDir/lib/"$plib"
+                done
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                appimagetool --runtime-file $(which appimage-runtime) AppDir "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage"
+
+                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage" $out/
+              '';
+            };
+
+            linux-archive = pkgs.stdenv.mkDerivation {
+              name = "${spApplicationMetadata.name}-archive";
+              version = spApplicationMetadata.version;
+
+              nativeBuildInputs = archiveTools;
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                mkdir -p vendor/usr/share/{applications,metainfo,icons} vendor/usr/share/icons/hicolor/{scalable,512x512}/apps/
+                cp -r ${spApplicationGeneric}/* vendor/
+                cp ${spDesktopFile} vendor/usr/share/applications/org.selfprivacy.app.desktop
+                cp ${spAppstreamFile} vendor/usr/share/metainfo/org.selfprivacy.app.metainfo.xml
+                cp ${spIconPNGFile} vendor/usr/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
+                cp ${spIconSVGFile} vendor/usr/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
+                chmod -R +rw vendor/
+
+                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
+                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
+                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
+                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
+                done
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                tar -cvf "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" -C vendor/ .
+                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" $out/
+              '';
+            };
+
+            # Darwin packages and runnables
+            macos-cocoa-deps = pkgs.stdenv.mkDerivation {
+              pname = "${spApplicationMetadata.name}-macos-cocoa-deps";
+              version = spApplicationMetadata.version;
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions [
+                  ./pubspec.yaml
+                  ./pubspec.lock
+                  ./macos
+                ];
+              };
+
+              nativeBuildInputs = buildTools;
+
+              outputHashMode = "recursive";
+              outputHashAlgo = "sha256";
+              outputHash = "sha256-mq3ufR2vN1/mP3e1emPSCEbxzNzQS3atqM3WNNht/DI=";
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export LANG="en_US.UTF-8"
+
+                export ALL_PROXY="socks5://127.0.0.1:8080"
+                export all_proxy="socks5://127.0.0.1:8080"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                pushd $HOME
+                cp -r $src/macos .
+                cp $src/pubspec.yaml .
+                cp $src/pubspec.lock .
+                cp $src/project.pbxproj.macos.patch .
+                chmod -R u+w macos
+
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-macos-desktop --enable-ios &>/dev/null
+                flutter pub get --no-precompile --enforce-lockfile
+
+                mkdir macos/scripts
+                cp ${spCocoaLipoScript} macos/scripts/lipo
+                patch -p1 < ${spCocoaMacosLipoPatch}
+                popd
+
+                mkdir $GEM_HOME
+                pushd $HOME/macos
+                pod install
+                rm Pods/Pods.xcodeproj/project.pbxproj
+                find . -type d \( -name .symlinks -o \
+                                  -name xcuserdata \) -exec rm -rf {} + || true
+                find Flutter/ephemeral/ -type f -mindepth 1 -exec rm -f {} + || true
+                popd
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                mv $HOME/macos $out/
+                mv $HOME/.cocoapods $out/cocoapods
+              '';
+            };
+
+            ios-cocoa-deps = pkgs.stdenv.mkDerivation {
+              pname = "${spApplicationMetadata.name}-ios-cocoa-deps";
+              version = spApplicationMetadata.version;
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions [
+                  ./pubspec.yaml
+                  ./pubspec.lock
+                  ./ios
+                ];
+              };
+
+              nativeBuildInputs = buildTools;
+
+              outputHashMode = "recursive";
+              outputHashAlgo = "sha256";
+              outputHash = "sha256-NKWOvPqwVzC0espp81zBhyoHWcACmn/8f6ijYFZgZsQ=";
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export LANG="en_US.UTF-8"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                pushd $HOME
+                cp -r $src/ios .
+                cp $src/pubspec.yaml .
+                cp $src/pubspec.lock .
+                chmod -R u+w ios
+
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-macos-desktop --enable-ios &>/dev/null
+                flutter pub get --no-precompile --enforce-lockfile
+
+                mkdir ios/scripts
+                cp ${spCocoaLipoScript} ios/scripts/lipo
+                patch -p1 < ${spCocoaIosLipoPatch}
+                popd
+
+                mkdir $GEM_HOME
+                pushd $HOME/ios
+                pod install
+                rm Pods/Pods.xcodeproj/project.pbxproj
+                rm Flutter/flutter_export_environment.sh
+                rm Flutter/Generated.xcconfig
+                find . -type d \( -name .symlinks -o \
+                                  -name SpIcon.icon -o \
+                                  -name xcuserdata \) -exec rm -rf {} + || true
+                find Flutter/ephemeral/ -type -f -mindepth 1 -exec rm -f {} + || true
+                popd
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                mv $HOME/ios $out/
+                mv $HOME/.cocoapods $out/cocoapods
+              '';
+            };
+
+            macos = pkgs.stdenvNoCC.mkDerivation {
+              name = "${spApplicationMetadata.name}-macos";
+              version = spApplicationMetadata.version;
+              src = spProjectFiles;
+
+              meta = {
+                platforms = [
+                  "x86_64-darwin"
+                  "aarch64-darwin"
+                ];
+              };
+
+              nativeBuildInputs = buildTools;
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE=$HOME/pubcache
+                export GEM_HOME=$HOME/gemcache
+                export FLUTTER_ROOT=${spFlutter}
+                export LANG="en_US.UTF-8"
+
+                export DEVELOPER_DIR=${spXcode}/Contents/Developer
+                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent $src $HOME/builddir
+                rm -rf $HOME/builddir/macos $HOME/builddir/build
+                cp -r ${spCocoaMacosDeps}/macos $HOME/builddir/
+                cp -r ${spCocoaMacosDeps}/cocoapods $HOME/.cocoapods
+                chmod -R u+w $HOME/builddir/macos $HOME/.cocoapods
+
+                pushd $HOME/builddir
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-macos-desktop &>/dev/null
+                flutter pub get --offline --enforce-lockfile
+
+                # Build without signing (thus, without relying on /usr/bin/codesign)
+                cat >> macos/Runner/Configs/Release.xcconfig << EOF
+                CODE_SIGNING_ALLOWED=NO
+                CODE_SIGNING_REQUIRED=NO
+                CODE_SIGN_IDENTITY=
+                AD_HOC_CODE_SIGNING_ALLOWED=NO
+                EOF
+
+                flutter build macos --release --no-pub
+                popd
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                mv build/macos/Build/Products/Release/*.app $out/
+              '';
+            };
+
+            ios = pkgs.stdenvNoCC.mkDerivation {
+              name = "${spApplicationMetadata.name}-ios";
+              version = spApplicationMetadata.version;
+              src = spProjectFiles;
+
+              meta = {
+                platforms = [
+                  "x86_64-darwin"
+                  "aarch64-darwin"
+                ];
+              };
+
+              nativeBuildInputs = buildTools;
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE=$HOME/pubcache
+                export GEM_HOME=$HOME/gemcache
+                export FLUTTER_ROOT=${spFlutter}
+                export LANG="en_US.UTF-8"
+
+                export DEVELOPER_DIR=${spXcode}/Contents/Developer
+                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent $src $HOME/builddir
+                rm -rf $HOME/builddir/ios $HOME/builddir/build
+                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
+                cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
+                chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
+                cp -r $src/ios/SpIcon.icon $HOME/builddir/ios/
+                chmod -R u+w $HOME/builddir/ios/SpIcon.icon
+
+                pushd $HOME/builddir
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-ios &>/dev/null
+                flutter pub get --offline --enforce-lockfile
+
+                # Build without signing (thus, without relying on /usr/bin/codesign)
+                cat >> ios/Flutter/Release.xcconfig << EOF
+                CODE_SIGNING_ALLOWED=NO
+                CODE_SIGNING_REQUIRED=NO
+                CODE_SIGN_IDENTITY=
+                AD_HOC_CODE_SIGNING_ALLOWED=NO
+                EOF
+
+                flutter build ios --no-codesign --release --no-pub
+                popd
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                mv $HOME/builddir/build/ios/iphoneos/*.app  $out/
+              '';
+            };
+
+            # sign-macos = null;
+            # sign-ios = null;
+            # deploy-macos = null;
+            # deploy-ios = null;
+
+            # Android packages and runnables
             build-android-apk = pkgs.stdenv.mkDerivation {
               name = "build-android-apk";
               nativeBuildInputs = buildTools;
@@ -452,224 +1005,23 @@
               '';
             };
 
-            build-linux-flatpak-sdk =
-              let
-                commitSDK = "94938f2e7cc692b9c95f64a972e92528598979ff72daf4af8b463c3d8878d7e5";
-                commitRuntime = "1937643312594be1a9f3839b7c7c14f9d8fe123653bb03f4df42fa66dd7f917c";
-              in
-              pkgs.stdenv.mkDerivation rec {
-                pname = "${spApplicationMetadata.name}-flatpak-sdk";
-                version = "25.08";
-
-                nativeBuildInputs = flatpakTools;
-
-                outputHashMode = "recursive";
-                outputHashAlgo = "sha256";
-                outputHash = "sha256-E+eba/cTugIi0iR1eC+AovpBZagTf1pcAoDX3p+XesU=";
-
-                builder = pkgs.writeShellScript "fetch-flatpak-sdk" ''
-                  export HOME=$TMPDIR
-                  export FLATPAK_USER_DIR=$HOME/flatpak
-
-                  mkdir -p $out/repo
-                  ostree init --repo=$out/ --mode=archive
-                  ostree remote --repo=$out/ add --set=gpg-verify=false flathub https://dl.flathub.org/repo/
-                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Sdk/${shortSystem}/${version}@${commitSDK}
-                  ostree pull --repo=$out/ --mirror --depth=0 flathub runtime/org.freedesktop.Platform/${shortSystem}/${version}@${commitRuntime}
-                '';
-              };
-
-            build-linux-flatpak =
-              let
-                libsecretGit = pkgs.fetchFromGitLab {
-                  domain = "gitlab.gnome.org";
-                  owner = "GNOME";
-                  repo = "libsecret";
-                  rev = "0.21.7";
-                  hash = "sha256-uN5+P2VkpoLqYVoruVj0/RM8rMNZSFu0VjKWW30bJrE=";
-                };
-
-                libjsoncppGit = pkgs.fetchFromGitHub {
-                  owner = "open-source-parsers";
-                  repo = "jsoncpp";
-                  rev = "1.9.7";
-                  hash = "sha256-rf8d2UNTVEZhuiyChK2XnUbfGDvsfXnKADhaSp8qBwQ=";
-                };
-              in
-              pkgs.stdenv.mkDerivation {
-                pname = "${spApplicationMetadata.name}-flatpak";
-                version = spFlatpakSDK.version;
-
-                nativeBuildInputs = flatpakTools;
-
-                phases = [
-                  "buildPhase"
-                  "installPhase"
-                ];
-
-                buildPhase = ''
-                  export HOME=$TMPDIR
-                  export FLATPAK_USER_DIR=$HOME/.local/share/flatpak
-                  export FLATPAK_SYSTEM_DIR=$HOME/.local/share/flatpak
-                  export XDG_DATA_HOME=$HOME/.local/share
-                  mkdir -p $FLATPAK_USER_DIR
-
-                  mkdir vendor
-
-                  cp -pr ${spApplicationGeneric}/* vendor/
-                  cp -pr ${libjsoncppGit} libjsoncpp
-                  cp -pr ${libsecretGit} libsecret
-                  cp ${spFlatpakManifestFile} flatpak-nix.yml
-                  cp ${spDesktopFile} vendor/org.selfprivacy.app.desktop
-                  cp ${spAppstreamFile} vendor/org.selfprivacy.app.metainfo.xml
-                  cp ${spIconPNGFile} vendor/org.selfprivacy.app.png
-                  #cp ${spIconSVGFile} vendor/org.selfprivacy.app.svg
-
-                  chmod -R +rw vendor/ libsecret/ libjsoncpp/
-
-                  patchelf --set-rpath '/app/lib:$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
-                  patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
-                  for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
-                    patchelf --set-rpath '/app/lib:$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
-                  done
-                '';
-
-                installPhase = ''
-                  mkdir -p $out
-
-                  mkdir -p $HOME/repo/{repo,objects,refs,extensions,state,tmp}
-                  ln -s ${spFlatpakSDK}/config $HOME/repo/
-                  ln -s ${spFlatpakSDK}/objects/* $HOME/repo/objects/
-                  ln -s ${spFlatpakSDK}/refs/* $HOME/repo/refs/
-                  ostree --repo=$HOME/repo/ summary -u
-
-                  flatpak remote-add --user --if-not-exists --no-gpg-verify flathub $HOME/repo
-                  flatpak install --user -y flathub org.freedesktop.Sdk/${shortSystem}/${spFlatpakSDK.version} org.freedesktop.Platform/${shortSystem}/${spFlatpakSDK.version}
-                  flatpak-builder --user --force-clean --disable-cache --disable-rofiles-fuse --repo=flatpak-repo flatpak-build flatpak-nix.yml
-                  flatpak build-bundle flatpak-repo $out/${spApplicationMetadata.name}-${spApplicationMetadata.version}.flatpak org.selfprivacy.app
-                '';
-              };
-
-            appimagetool = pkgs.appimageTools.wrapType2 {
-              pname = "appimagetool";
-              version = "1.9.1";
-
-              src = pkgs.fetchurl {
-                url = "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage";
-                hash = "sha256-7UzoTw2cr/ZvULzKb/bzWq5UzoE1QIs/ozq/w8s4TrA=";
-              };
-            };
-
-            appimage-runtime = pkgs.stdenv.mkDerivation rec {
-              pname = "appimage-runtime";
-              version = "20251108";
-
-              src = pkgs.fetchurl {
-                url = "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64";
-                hash = "sha256-okGdzkdWg5WuecAf+ppaNB3TOVgTUv8QTQc1J1Qxd+U=";
-              };
-
-              phases = [
-                "installPhase"
-                "patchPhase"
-              ];
-
-              installPhase = ''
-                mkdir -p $out/bin
-                cp $src $out/bin/${pname}
-                chmod +x $out/bin/${pname}
-              '';
-            };
-
-            build-linux-appimage = pkgs.stdenv.mkDerivation {
-              name = "${spApplicationMetadata.name}-appimage";
-              version = spApplicationMetadata.version;
-
-              nativeBuildInputs = (appimageTools);
-
-              phases = [
-                "buildPhase"
-                "installPhase"
-              ];
-
-              buildPhase = ''
-                mkdir -p AppDir
-                cp -pr ${spApplicationGeneric}/* AppDir/
-                cp ${spDesktopFile} AppDir/org.selfprivacy.app.desktop
-                cp ${spAppstreamFile} AppDir/org.selfprivacy.app.metainfo.xml
-                cp ${spIconSVGFile} AppDir/org.selfprivacy.app.svg
-                chmod -R u+rw AppDir/
-
-                ln -sr AppDir/org.selfprivacy.app AppDir/AppRun
-
-                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' AppDir/org.selfprivacy.app
-                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' AppDir/org.selfprivacy.app
-                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
-                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' AppDir/lib/"$plib"
-                done
-              '';
-
-              installPhase = ''
-                mkdir -p $out
-
-                appimagetool --runtime-file $(which appimage-runtime) AppDir "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage"
-
-                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.AppImage" $out/
-              '';
-            };
-
-            build-linux-archive = pkgs.stdenv.mkDerivation {
-              name = "${spApplicationMetadata.name}-archive";
-              version = spApplicationMetadata.version;
-
-              nativeBuildInputs = archiveTools;
-
-              phases = [
-                "buildPhase"
-                "installPhase"
-              ];
-
-              buildPhase = ''
-                mkdir -p vendor/usr/share/{applications,metainfo,icons} vendor/usr/share/icons/hicolor/{scalable,512x512}/apps/
-                cp -pr ${spApplicationGeneric}/* vendor/
-                cp ${spDesktopFile} vendor/usr/share/applications/org.selfprivacy.app.desktop
-                cp ${spAppstreamFile} vendor/usr/share/metainfo/org.selfprivacy.app.metainfo.xml
-                cp ${spIconPNGFile} vendor/usr/share/icons/hicolor/512x512/apps/org.selfprivacy.app.png
-                cp ${spIconSVGFile} vendor/usr/share/icons/hicolor/scalable/apps/org.selfprivacy.app.svg
-                chmod -R +rw vendor/
-
-                patchelf --set-rpath '$ORIGIN/lib:$ORIGIN/../lib:/usr/lib/x86_64-linux-gnu' vendor/org.selfprivacy.app
-                patchelf --set-interpreter '/lib64/ld-linux-x86-64.so.2' vendor/org.selfprivacy.app
-                for plib in "libdynamic_color_plugin.so" "libflutter_linux_gtk.so" "libflutter_secure_storage_linux_plugin.so" "liburl_launcher_linux_plugin.so"; do
-                  patchelf --set-rpath '$ORIGIN:/usr/lib/x86_64-linux-gnu' vendor/lib/"$plib"
-                done
-              '';
-
-              installPhase = ''
-                mkdir -p $out
-
-                tar -cvf "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" -C vendor/ .
-                cp "${spApplicationMetadata.name}-${spApplicationMetadata.version}.tar.xz" $out/
-              '';
-            };
-
             sign-android-standalone = pkgs.writeShellApplication {
               name = "sign-android-standalone-apk";
               runtimeInputs = [ ];
               text = "";
             };
+
             sign-android-fdroid = pkgs.writeShellApplication {
               name = "sign-android-fdroid-apk";
               runtimeInputs = [ ];
               text = "";
             };
+
             sign-android-google = pkgs.writeShellApplication {
               name = "sign-android-google-aab";
               runtimeInputs = [ ];
               text = "";
             };
-            # sign-macos = null;
-            # sign-ios = null;
 
             deploy-android-google = pkgs.writeShellApplication {
               name = "deploy-android-fdroid-apk";
@@ -682,70 +1034,202 @@
               runtimeInputs = [ ];
               text = "";
             };
-            # deploy-macos = null;
-            # deploy-ios = null;
           };
 
+          # Converts a list of runnable names into Nix applications to `nix run`
           apps = lib.genAttrs spRunnables (name: {
             type = "app";
             program = "${self'.packages.${name}}/bin/${name}";
           });
 
           devShells = {
-            shell-analyze = pkgs.mkShell { nativeBuildInputs = analyzeTools; };
-            shell-scanner = pkgs.mkShell { nativeBuildInputs = scannerTools; };
-            shell-test = pkgs.mkShell { nativeBuildInputs = testTools; };
-            shell-sign = pkgs.mkShell { nativeBuildInputs = signTools; };
-            shell-build-android = pkgs.mkShell {
-              nativeBuildInputs = buildTools ++ androidBuildTools ++ [ self'.packages.build-android-apk self'.packages.build-android-aab ];
-              buildInputs = buildLibs;
+            # Generic shells
+            analyze = pkgs.mkShell { nativeBuildInputs = analyzeTools; };
 
-              JAVA_HOME = "${spJava.home}";
-              ANDROID_HOME = "${spAndroidSDK.androidsdk}/libexec/android-sdk";
-              ANDROID_SDK_ROOT = "${spAndroidSDK.androidsdk}/libexec/android-sdk";
-              ANDROID_NDK_HOME = "${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk";
+            scan = pkgs.mkShell { nativeBuildInputs = scannerTools; };
 
-              shellHook = ''
-                export TMP=$(mktemp -d)
-                export HOME="$TMP"
-                export PUB_CACHE=''${PUB_CACHE:-"$HOME/.pub-cache"}
-              '';
-            };
-            shell-build-linux = pkgs.mkShell {
+            test = pkgs.mkShell { nativeBuildInputs = testTools; };
+
+            sign = pkgs.mkShell { nativeBuildInputs = signTools; };
+
+            fdroid = pkgs.mkShell { nativeBuildInputs = fdroidTools; };
+
+            # Linux shells
+            linux-precached = pkgs.mkShell {
               nativeBuildInputs = buildTools;
               buildInputs = buildLibs;
 
               shellHook = ''
-                export TMP=$(mktemp -d)
-                export HOME="$TMP"
-                export PUB_CACHE=''${PUB_CACHE:-"$HOME/.pub-cache"}
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent ${spProjectFiles} $HOME/builddir
+                cd $HOME/builddir
               '';
             };
 
-            shell-build-linux-flatpak = pkgs.mkShell {
+            linux = pkgs.mkShell {
+              nativeBuildInputs = buildTools;
+              buildInputs = buildLibs;
+
+              shellHook = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export FLUTTER_ROOT="${spFlutter}"
+              '';
+            };
+
+            linux-flatpak = pkgs.mkShell {
               nativeBuildInputs = flatpakTools;
 
               shellHook = ''
-                export TMP=$(mktemp -d)
-                export HOME="$TMP"
+                export HOME=$(mktemp -d)
               '';
             };
 
-            shell-build-linux-appimage = pkgs.mkShell {
+            linux-appimage = pkgs.mkShell {
               nativeBuildInputs = appimageTools;
 
               shellHook = ''
-                export TMP=$(mktemp -d)
-                export HOME="$TMP"
+                export HOME=$(mktemp -d)
               '';
             };
 
-            #shell-build-ios = pkgs.mkShell { nativeBuildinputs = iosTools; buildInputs = iosLibs };
-            shell-build-macos = pkgs.mkShell {
-              nativeBuildInputs = buildTools;
-              buildInputs = buildLibs;
+            # Android shells
+            android-precached = pkgs.mkShell {
+              nativeBuildInputs =
+                buildTools
+                ++ androidBuildTools
+                ++ [
+                  self'.packages.build-android-apk
+                  self'.packages.build-android-aab
+                ];
+
+              shellHook = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export JAVA_HOME="${spJava.home}"
+                export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
+                export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
+                export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent ${spProjectFiles} $HOME/builddir
+                cd $HOME/builddir
+              '';
             };
-            shell-fdroid = pkgs.mkShell { nativeBuildInputs = fdroidTools; };
+
+            android = pkgs.mkShell {
+              nativeBuildInputs =
+                buildTools
+                ++ androidBuildTools
+                ++ [
+                  self'.packages.build-android-apk
+                  self'.packages.build-android-aab
+                ];
+
+              shellHook = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE="$HOME/pubcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export JAVA_HOME="${spJava.home}"
+                export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
+                export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
+                export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
+              '';
+            };
+
+            # Darwin shells
+            macos-precached = pkgs.mkShellNoCC {
+              nativeBuildInputs = buildTools;
+
+              shellHook = ''
+                export HOME="$(mktemp -d)"
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export DEVELOPER_DIR="${spXcode}"
+                export PATH="${spXcode}/Contents/Developer/usr/bin/:$PATH"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent ${spProjectFiles} $HOME/builddir
+                rm -rf $HOME/builddir/macos $HOME/builddir/build
+                cp -r ${spCocoaMacosDeps}/macos $HOME/builddir/
+                cp -r ${spCocoaMacosDeps}/cocoapods $HOME/.cocoapods
+                chmod -R u+w $HOME/builddir/macos $HOME/.cocoapods
+                cd $HOME/builddir
+              '';
+            };
+
+            macos = pkgs.mkShellNoCC {
+              nativeBuildInputs = buildTools;
+
+              shellHook = ''
+                export HOME="$(mktemp -d)"
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export DEVELOPER_DIR="${spXcode}"
+                export PATH="${spXcode}/Contents/Developer/usr/bin/:$PATH"
+              '';
+            };
+
+            ios-precached = pkgs.mkShellNoCC {
+              nativeBuildInputs = buildTools;
+
+              shellHook = ''
+                export HOME="$(mktemp -d)"
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export DEVELOPER_DIR="${spXcode}/Contents/Developer"
+                export PATH="${spXcode}/Contents/Developer/usr/bin/:$PATH"
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent ${spProjectFiles} $HOME/builddir
+                rm -rf $HOME/builddir/ios $HOME/builddir/build
+                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
+                cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
+                chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
+                cp -r ${spProjectFiles}/ios/SpIcon.icon $HOME/builddir/ios/
+                chmod -R u+w $HOME/builddir/ios/SpIcon.icon
+                cd $HOME/builddir
+              '';
+            };
+
+            ios = pkgs.mkShellNoCC {
+              nativeBuildInputs = buildTools;
+
+              shellHook = ''
+                export HOME="$(mktemp -d)"
+                export PUB_CACHE="$HOME/pubcache"
+                export GEM_HOME="$HOME/gemcache"
+                export FLUTTER_ROOT="${spFlutter}"
+
+                export DEVELOPER_DIR="${spXcode}/Contents/Developer"
+                export PATH="${spXcode}/Contents/Developer/usr/bin/:$PATH"
+              '';
+            };
           };
         };
     };
