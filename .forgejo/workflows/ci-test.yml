@@ -1,0 +1,51 @@
+name: Test CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+jobs:
+  test-linux:
+    runs-on:
+      - linux:host
+
+    steps:
+      - run: nix run .#flutter-test
+
+  test-android:
+    runs-on:
+      - linux:host
+
+    steps:
+      - run: nix run .#flutter-test
+
+
+  test-macos:
+    runs-on:
+      - macos:host
+
+    steps:
+      - run: nix run .#flutter-test
+
+
+  test-ios:
+    runs-on:
+      - macos:host
+
+    steps:
+      - run: nix run .#flutter-test
+
+
+  test-windows:
+    runs-on:
+      - windows:host
+
+    steps:
+      - run: |
+             flutter config --no-analytics
+             flutter config --enable-windows-desktop
+             flutter test --coverage
