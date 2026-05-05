@@ -679,7 +679,6 @@
                 cp -r $src/macos .
                 cp $src/pubspec.yaml .
                 cp $src/pubspec.lock .
-                cp $src/project.pbxproj.macos.patch .
                 chmod -R u+w macos
 
                 flutter config --no-analytics &>/dev/null
