@@ -843,8 +843,8 @@
               '';
             };
 
-            ios = pkgs.stdenvNoCC.mkDerivation {
-              name = "${spApplicationMetadata.name}-ios";
+            ios-app = pkgs.stdenvNoCC.mkDerivation {
+              name = "${spApplicationMetadata.name}-ios-app";
               version = spApplicationMetadata.version;
               src = spProjectFiles;
 
@@ -905,6 +905,71 @@
                 mkdir -p $out
 
                 mv $HOME/builddir/build/ios/iphoneos/*.app  $out/
+              '';
+            };
+
+            ios-ipa = pkgs.stdenvNoCC.mkDerivation {
+              name = "${spApplicationMetadata.name}-ios-ipa";
+              version = spApplicationMetadata.version;
+              src = spProjectFiles;
+
+              meta = {
+                platforms = [
+                  "x86_64-darwin"
+                  "aarch64-darwin"
+                ];
+              };
+
+              nativeBuildInputs = buildTools;
+
+              phases = [
+                "buildPhase"
+                "installPhase"
+              ];
+
+              buildPhase = ''
+                export HOME=$(mktemp -d)
+                export PUB_CACHE=$HOME/pubcache
+                export GEM_HOME=$HOME/gemcache
+                export FLUTTER_ROOT=${spFlutter}
+                export LANG="en_US.UTF-8"
+
+                export DEVELOPER_DIR=${spXcode}/Contents/Developer
+                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
+
+                mkdir $PUB_CACHE
+                lndir -silent ${spFlutterDeps} $PUB_CACHE
+
+                mkdir $HOME/builddir
+                lndir -silent $src $HOME/builddir
+                rm -rf $HOME/builddir/ios $HOME/builddir/build
+                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
+                cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
+                chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
+                cp -r $src/ios/SpIcon.icon $HOME/builddir/ios/
+                chmod -R u+w $HOME/builddir/ios/SpIcon.icon
+
+                pushd $HOME/builddir
+                flutter config --no-analytics &>/dev/null
+                flutter config --enable-ios &>/dev/null
+                flutter pub get --offline --enforce-lockfile
+
+                # Build without signing (thus, without relying on /usr/bin/codesign)
+                cat >> ios/Flutter/Release.xcconfig << EOF
+                CODE_SIGNING_ALLOWED=NO
+                CODE_SIGNING_REQUIRED=NO
+                CODE_SIGN_IDENTITY=
+                AD_HOC_CODE_SIGNING_ALLOWED=NO
+                EOF
+
+                flutter build ipa --no-codesign --release --no-pub
+                popd
+              '';
+
+              installPhase = ''
+                mkdir -p $out
+
+                mv $HOME/builddir/build/ios/archive/*.xcarchive  $out/
               '';
             };
 
