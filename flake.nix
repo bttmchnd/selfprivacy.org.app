@@ -672,9 +672,6 @@
                 export GEM_HOME="$HOME/gemcache"
                 export LANG="en_US.UTF-8"
 
-                export ALL_PROXY="socks5://127.0.0.1:8080"
-                export all_proxy="socks5://127.0.0.1:8080"
-
                 mkdir $PUB_CACHE
                 lndir -silent ${spFlutterDeps} $PUB_CACHE
 
