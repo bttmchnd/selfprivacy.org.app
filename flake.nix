@@ -79,6 +79,7 @@
             "scan-sonarcube"
 
             "build-android"
+            "build-macos"
             "build-ios"
 
             # "sign-android"
@@ -787,73 +788,89 @@
               '';
             };
 
-            macos = pkgs.stdenvNoCC.mkDerivation {
-              name = "${spApplicationMetadata.name}-macos";
-              version = spApplicationMetadata.version;
-              src = spProjectFiles;
+            build-macos =
+              let
+                macosBuildScript = pkgs.writeShellApplication {
+                  name = "macos-build-script";
 
-              meta = {
-                platforms = [
-                  "x86_64-darwin"
-                  "aarch64-darwin"
-                ];
+                  runtimeInputs = with pkgs; [
+                    spFlutter
+                    spFlutter.dart
+                    lndir
+                    mktemp
+                  ];
+
+                  text = ''
+                    shopt -s extglob
+
+                    RELEASE="$1"
+
+                    if [ "$#" -ne 1 ]; then
+                      echo "Error: Exactly 1 argument is required: RELEASE. But you provided $#"
+                      exit 1
+                    fi
+
+                    if [[ -z "$RELEASE" ]]; then
+                      echo "Error: Arguments can't be empty strings"
+                      exit 1
+                    fi
+
+                    if [[ ! "$RELEASE" == @(release|debug)  ]]; then
+                        echo "Error: $RELEASE is not a valid macOS release type. Use either release or debug"
+                        exit 1
+                    fi
+
+                    HOME="$(mktemp -d)"
+                    XDG_CONFIG_HOME="$HOME/.config"
+                    PUB_CACHE="$HOME/pubcache"
+                    GEM_HOME="$HOME/gemcache"
+                    export HOME XDG_CONFIG_HOME PUB_CACHE GEM_HOME
+
+                    FLUTTER_BUILD_DIRECTORY="$HOME/builddir"
+                    FLUTTER_NO_ANALYTICS=1
+                    CI=true
+                    export FLUTTER_BUILD_DIRECTORY FLUTTER_NO_ANALYTICS CI
+
+                    mkdir "$PUB_CACHE"
+                    lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
+
+                    #cp -r "${spCocoaMacosDeps}/macos" "$HOME/"
+                    cp -r "${spCocoaMacosDeps}/cocoapods" "$HOME/.cocoapods"
+                    chmod -R u+r "$HOME/.cocoapods"
+
+                    flutter config --no-analytics &>/dev/null
+                    flutter config --enable-macos-desktop &>/dev/null
+                    flutter pub get --offline --enforce-lockfile
+
+                    # Build without signing (thus, without relying on /usr/bin/codesign)
+                    cat >> macos/Runner/Configs/Release.xcconfig << EOF
+                    CODE_SIGNING_ALLOWED=NO
+                    CODE_SIGNING_REQUIRED=NO
+                    CODE_SIGN_IDENTITY=
+                    AD_HOC_CODE_SIGNING_ALLOWED=NO
+                    EOF
+
+                    flutter build macos --"$1" --no-pub
+                  '';
+                };
+              in
+              pkgs.stdenv.mkDerivation rec {
+                name = "build-macos";
+                phases = [ "installPhase" ];
+
+                nativeBuildInputs = [ pkgs.makeWrapper ];
+
+                installPhase = ''
+                  mkdir -p $out/bin
+                  cp ${macosBuildScript}/bin/${macosBuildScript.name} $out/bin/${name}
+                  chmod +x $out/bin/${name}
+
+                  wrapProgram $out/bin/${name} \
+                    --set DEVELOPER_DIR "${spXcode}/Contents/Developer" \
+                    --prefix PATH : "${spXcode}/Contents/Developer/usr/bin/" \
+                    --prefix PATH : "${pkgs.lib.makeBinPath buildTools}"
+                '';
               };
-
-              nativeBuildInputs = buildTools;
-
-              phases = [
-                "buildPhase"
-                "installPhase"
-              ];
-
-              buildPhase = ''
-                export HOME=$(mktemp -d)
-                export XDG_CONFIG_HOME="$HOME/.config"
-                export PUB_CACHE=$HOME/pubcache
-                export GEM_HOME=$HOME/gemcache
-                export FLUTTER_ROOT=${spFlutter}
-                export LANG="en_US.UTF-8"
-
-                export DEVELOPER_DIR=${spXcode}/Contents/Developer
-                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
-
-                export FLUTTER_BUILD_DIRECTORY="$HOME/deriveddata"
-                export FLUTTER_NO_ANALYTICS=1
-                export CI=true
-
-                mkdir $PUB_CACHE
-                lndir -silent ${spFlutterDeps} $PUB_CACHE
-
-                mkdir $HOME/builddir
-                lndir -silent $src $HOME/builddir
-                rm -rf $HOME/builddir/macos $HOME/builddir/build
-                cp -r ${spCocoaMacosDeps}/macos $HOME/builddir/
-                cp -r ${spCocoaMacosDeps}/cocoapods $HOME/.cocoapods
-                chmod -R u+w $HOME/builddir/macos $HOME/.cocoapods
-
-                pushd $HOME/builddir
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-macos-desktop &>/dev/null
-                flutter pub get --offline --enforce-lockfile
-
-                # Build without signing (thus, without relying on /usr/bin/codesign)
-                cat >> macos/Runner/Configs/Release.xcconfig << EOF
-                CODE_SIGNING_ALLOWED=NO
-                CODE_SIGNING_REQUIRED=NO
-                CODE_SIGN_IDENTITY=
-                AD_HOC_CODE_SIGNING_ALLOWED=NO
-                EOF
-
-                flutter build macos --release --no-pub
-                popd
-              '';
-
-              installPhase = ''
-                mkdir -p $out
-
-                mv $HOME/builddir/build/macos/Build/Products/Release/*.app $out/
-              '';
-            };
 
             build-ios =
               let
@@ -874,7 +891,7 @@
                     RELEASE="$2"
 
                     if [ "$#" -ne 2 ]; then
-                      echo "Error: Exactly 2 arguments required: TYPE and RELEASE. But you provided $#"
+                      echo "Error: Exactly 2 arguments are required: TYPE and RELEASE. But you provided $#"
                       exit 1
                     fi
 
@@ -894,9 +911,15 @@
                     fi
 
                     HOME="$(mktemp -d)"
+                    XDG_CONFIG_HOME="$HOME/.config"
                     PUB_CACHE="$HOME/pubcache"
                     GEM_HOME="$HOME/gemcache"
-                    export HOME PUB_CACHE GEM_HOME
+                    export HOME XDG_CONFIG_HOME PUB_CACHE GEM_HOME
+
+                    FLUTTER_BUILD_DIRECTORY="$HOME/builddir"
+                    FLUTTER_NO_ANALYTICS=1
+                    CI=true
+                    export FLUTTER_BUILD_DIRECTORY FLUTTER_NO_ANALYTICS CI
 
                     mkdir "$PUB_CACHE"
                     lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
@@ -910,7 +933,7 @@
                     flutter pub get --offline --enforce-lockfile
 
                     # Build without signing (thus, without relying on /usr/bin/codesign)
-                    cat >> macos/Runner/Configs/Release.xcconfig << EOF
+                    cat >> ios/Runner/Configs/Release.xcconfig << EOF
                     CODE_SIGNING_ALLOWED=NO
                     CODE_SIGNING_REQUIRED=NO
                     CODE_SIGN_IDENTITY=
@@ -935,9 +958,7 @@
                   wrapProgram $out/bin/${name} \
                     --set DEVELOPER_DIR "${spXcode}/Contents/Developer" \
                     --prefix PATH : "${spXcode}/Contents/Developer/usr/bin/" \
-                    --prefix PATH : "${pkgs.lib.makeBinPath buildTools}" \
-                    --prefix PKG_CONFIG_PATH : "${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" buildTools}" \
-                    --prefix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath buildTools}"
+                    --prefix PATH : "${pkgs.lib.makeBinPath buildTools}"
                 '';
               };
 
@@ -965,7 +986,7 @@
                     FLAVOR="$3"
 
                     if [ "$#" -ne 3 ]; then
-                      echo "Error: Exactly 3 arguments required: TYPE, RELEASE, FLAVOR. But you provided $#"
+                      echo "Error: Exactly 3 arguments are required: TYPE, RELEASE, FLAVOR. But you provided $#"
                       exit 1
                     fi
 
@@ -992,6 +1013,11 @@
                     HOME="$(mktemp -d)"
                     PUB_CACHE="$HOME/pubcache"
                     export HOME PUB_CACHE
+
+                    FLUTTER_BUILD_DIRECTORY="$HOME/builddir"
+                    FLUTTER_NO_ANALYTICS=1
+                    CI=true
+                    export FLUTTER_BUILD_DIRECTORY FLUTTER_NO_ANALYTICS CI
 
                     mkdir "$PUB_CACHE"
                     lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
