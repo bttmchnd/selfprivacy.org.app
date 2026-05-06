@@ -15,11 +15,11 @@ jobs:
       - linux:host
 
     steps:
-      - run: nix run .#flutter-analyze
+      - run: nix run .#analyze-flutter
 
   scan:
     runs-on:
       - linux:host
 
     steps:
-      - run: nix run .#sonarcube-scan
+      - run: nix run .#scan-sonarcube

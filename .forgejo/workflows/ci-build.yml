@@ -28,8 +28,8 @@ jobs:
 
     steps:
       - run: |
-             nix run .#build-android-apk
-             nix run .#build-android-aab
+             nix run .#build-android -- apk release production
+             nix run .#build-android -- aab release production
 
   build-macos:
     runs-on:
@@ -44,8 +44,8 @@ jobs:
 
     steps:
       - run: |
-             nix build .#ios-app -o artifact-ios-app
-             nix build .#ios-ipa -o artifact-ios-ipa
+             nix run .#build-ios -- ios release
+             nix run .#build-ios -- ipa release
 
   build-windows:
     runs-on:

@@ -15,14 +15,14 @@ jobs:
       - linux:host
 
     steps:
-      - run: nix run .#flutter-test
+      - run: nix run .#test-flutter
 
   test-android:
     runs-on:
       - linux:host
 
     steps:
-      - run: nix run .#flutter-test
+      - run: nix run .#test-flutter
 
 
   test-macos:
@@ -30,7 +30,7 @@ jobs:
       - macos:host
 
     steps:
-      - run: nix run .#flutter-test
+      - run: nix run .#test-flutter
 
 
   test-ios:
@@ -38,7 +38,7 @@ jobs:
       - macos:host
 
     steps:
-      - run: nix run .#flutter-test
+      - run: nix run .#test-flutter
 
 
   test-windows:

@@ -74,9 +74,9 @@
 
           # `nix run` applications
           spRunnables = [
-            "flutter-test"
-            "flutter-analyze"
-            "sonarcube-scan"
+            "test-flutter"
+            "analyze-flutter"
+            "scan-sonarcube"
 
             "build-android"
             "build-ios"
@@ -277,20 +277,20 @@
             default = spApplicationNix;
 
             # Generic runnables
-            flutter-test = pkgs.writeShellApplication {
-              name = "flutter-test";
+            test-flutter = pkgs.writeShellApplication {
+              name = "test-flutter";
               runtimeInputs = testTools;
               text = "flutter test --coverage";
             };
 
-            flutter-analyze = pkgs.writeShellApplication {
-              name = "flutter-analyze";
+            analyze-flutter = pkgs.writeShellApplication {
+              name = "analyze-flutter";
               runtimeInputs = analyzeTools;
               text = "flutter analyze";
             };
 
-            sonarcube-scan = pkgs.writeShellApplication {
-              name = "sonarcube-scan";
+            scan-sonarcube = pkgs.writeShellApplication {
+              name = "scan-sonarcube";
               runtimeInputs = scannerTools;
               text = "";
             };
