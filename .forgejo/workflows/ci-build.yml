@@ -52,6 +52,7 @@ jobs:
       - windows
 
     steps:
+      - uses: actions/checkout@v6
       - run: |
              flutter config --no-analytics
              flutter config --enable-windows-desktop
