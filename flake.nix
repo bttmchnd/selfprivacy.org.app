@@ -78,17 +78,14 @@
             "flutter-analyze"
             "sonarcube-scan"
 
-            "build-android-apk"
-            "build-android-aab"
+            "build-android"
+            "build-ios"
 
-            "sign-android-standalone"
-            "sign-android-fdroid"
-            "sign-android-google"
+            # "sign-android"
             # "sign-macos"
             # "sign-ios"
 
-            "deploy-android-google"
-            "deploy-android-fdroid"
+            # "deploy-android"
             # "deploy-macos"
             # "deploy-ios"
           ];
@@ -119,48 +116,40 @@
           };
 
           # Dependency groups
-          buildTools = with pkgs; [
-            spFlutter
-            spFlutter.dart
-            util-linux
-            findutils
-            gnugrep
-            coreutils
-            curl
-            bash
-            git
-            cacert
-            unzip
-            which
-            xz
-            lndir
+          buildTools =
+            with pkgs;
+            [
+              spFlutter
+              spFlutter.dart
+              util-linux
+              findutils
+              gnugrep
+              coreutils
+              curl
+              bash
+              git
+              cacert
+              unzip
+              which
+              xz
+              lndir
+            ]
+            ++ lib.optionals stdenv.isLinux [
 
-            (
-              if stdenv.isLinux then
-                [
-                  clang
-                  cmake
-                  ninja
-                  pkg-config
-                  libsecret
-                ]
-              else
-                ""
-            )
-            (
-              if stdenv.isDarwin then
-                [
-                  ruby
-                  cocoapods
-                  rsync
-                  darwin.DarwinTools
-                  darwin.sigtool
-                  xcbuild
-                ]
-              else
-                ""
-            )
-          ];
+              clang
+              cmake
+              ninja
+              pkg-config
+              libsecret
+            ]
+            ++ lib.optionals stdenv.isDarwin [
+              ruby
+              cocoapods
+              rsync
+              darwin.DarwinTools
+              darwin.sigtool
+              xcbuild
+            ];
 
           androidBuildTools = [
             spAndroidSDK.androidsdk
@@ -169,8 +158,10 @@
 
           buildLibs =
             with pkgs;
-            (
-              if pkgs.stdenv.isLinux then
+            [ ]
+            ++
+              lib.optionals stdenv.isLinux
+
                 [
                   gtk3
                   glib
@@ -198,9 +189,7 @@
                   xdg-user-dirs
                   libsecret
                 ]
-              else
-                [ ]
-            );
+            ++ lib.optionals stdenv.isDarwin [ ];
 
           signTools = with pkgs; [
             apksigner
@@ -310,6 +299,13 @@
             flutter-deps = pkgs.stdenv.mkDerivation {
               pname = "${spApplicationMetadata.name}-flutter-deps";
               version = spApplicationMetadata.version;
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions [
+                  ./pubspec.yaml
+                  ./pubspec.lock
+                ];
+              };
 
               nativeBuildInputs = buildTools;
 
@@ -323,11 +319,15 @@
               ];
 
               buildPhase = ''
-                export HOME="$PWD"
+                export HOME=$(mktemp -d)
                 export PUB_CACHE="$HOME/pubcache"
+                export XDG_CONFIG_HOME="$HOME/.config"
 
-                cp ${spFlutterPubspec} pubspec.yaml
-                cp ${spFlutterLockfile} pubspec.lock
+                export FLUTTER_NO_ANALYTICS=1
+                export CI=true
+
+                cp "$src/pubspec.yaml" pubspec.yaml
+                cp "$src/pubspec.lock" pubspec.lock
 
                 flutter config --no-analytics &>/dev/null
                 flutter config --enable-linux-desktop --enable-macos-desktop --enable-windows-desktop --enable-android --enable-ios &>/dev/null
@@ -360,6 +360,7 @@
             linux-nix = spFlutter.buildFlutterApplication {
               pname = spApplicationMetadata.name;
               version = spApplicationMetadata.version;
+              src = spProjectFiles;
 
               meta = {
                 platforms = [
@@ -369,8 +370,6 @@
               };
 
               autoPubspecLock = ./pubspec.lock;
-
-              src = spProjectFiles;
 
               gitHashes = {
                 "sp_lints" = "sha256-henUl8JcN6YRSnymnVAiNjm8bmRJGPPjVhLP0EJcZk0=";
@@ -415,7 +414,11 @@
 
               buildPhase = ''
                 export HOME=$(mktemp -d)
+                export XDG_CONFIG_HOME="$HOME/.config"
                 export PUB_CACHE=$HOME/pubcache
+
+                export FLUTTER_NO_ANALYTICS=1
+                export CI=true
 
                 mkdir $PUB_CACHE
                 ln -s ${spFlutterDeps}/* $PUB_CACHE/
@@ -668,9 +671,13 @@
 
               buildPhase = ''
                 export HOME=$(mktemp -d)
+                export XDG_CONFIG_HOME="$HOME/.config"
                 export PUB_CACHE="$HOME/pubcache"
                 export GEM_HOME="$HOME/gemcache"
                 export LANG="en_US.UTF-8"
+
+                export FLUTTER_NO_ANALYTICS=1
+                export CI=true
 
                 mkdir $PUB_CACHE
                 lndir -silent ${spFlutterDeps} $PUB_CACHE
@@ -733,9 +740,13 @@
 
               buildPhase = ''
                 export HOME=$(mktemp -d)
+                export XDG_CONFIG_HOME="$HOME/.config"
                 export PUB_CACHE="$HOME/pubcache"
                 export GEM_HOME="$HOME/gemcache"
                 export LANG="en_US.UTF-8"
+
+                export FLUTTER_NO_ANALYTICS=1
+                export CI=true
 
                 mkdir $PUB_CACHE
                 lndir -silent ${spFlutterDeps} $PUB_CACHE
@@ -797,6 +808,7 @@
 
               buildPhase = ''
                 export HOME=$(mktemp -d)
+                export XDG_CONFIG_HOME="$HOME/.config"
                 export PUB_CACHE=$HOME/pubcache
                 export GEM_HOME=$HOME/gemcache
                 export FLUTTER_ROOT=${spFlutter}
@@ -804,6 +816,10 @@
 
                 export DEVELOPER_DIR=${spXcode}/Contents/Developer
                 export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
+
+                export FLUTTER_BUILD_DIRECTORY="$HOME/deriveddata"
+                export FLUTTER_NO_ANALYTICS=1
+                export CI=true
 
                 mkdir $PUB_CACHE
                 lndir -silent ${spFlutterDeps} $PUB_CACHE
@@ -839,135 +855,80 @@
               '';
             };
 
-            ios-app = pkgs.stdenvNoCC.mkDerivation {
-              name = "${spApplicationMetadata.name}-ios-app";
-              version = spApplicationMetadata.version;
-              src = spProjectFiles;
+            build-ios =
+              let
+                iosBuildScript = pkgs.writeShellApplication {
+                  name = "ios-build-script";
 
-              meta = {
-                platforms = [
-                  "x86_64-darwin"
-                  "aarch64-darwin"
-                ];
+                  runtimeInputs = with pkgs; [
+                    spFlutter
+                    spFlutter.dart
+                    lndir
+                    mktemp
+                  ];
+
+                  text = ''
+                    shopt -s extglob
+
+                    TYPE=$1
+                    RELEASE=$2
+
+                    if [ "$#" -ne 2 ]; then
+                      echo "Error: Exactly 2 arguments required: TYPE and RELEASE. But you provided $#"
+                      exit 1
+                    fi
+
+                    if [[ -z "$TYPE" || -z "$RELEASE" ]]; then
+                      echo "Error: Arguments can't be empty strings"
+                      exit 1
+                    fi
+
+                    if [[ ! "$TYPE" == @(ios|ipa)  ]]; then
+                        echo "Error: $TYPE is not a valid Android target type. Use either ios or ipa"
+                        exit 1
+                    fi
+
+                    if [[ ! "$RELEASE" == @(release|debug)  ]]; then
+                        echo "Error: $RELEASE is not a valid Android release type. Use either release or debug"
+                        exit 1
+                    fi
+
+                    HOME="$(mktemp -d)"
+                    PUB_CACHE="$HOME/pubcache"
+                    GEM_HOME="$HOME/gemcache"
+                    export HOME PUB_CACHE GEM_HOME
+
+                    mkdir "$PUB_CACHE"
+                    lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
+
+                    mkdir "$GEM_HOME"
+                    lndir -silent "${spCocoaIosDeps}" "$GEM_HOME"
+
+                    flutter config --no-analytics &>/dev/null
+                    flutter config --enable-ios &>/dev/null
+                    flutter pub get --offline --enforce-lockfile
+                    flutter build "$1" --"$2" --no-pub
+                  '';
+                };
+              in
+              pkgs.stdenv.mkDerivation rec {
+                name = "build-ios";
+                phases = [ "installPhase" ];
+
+                nativeBuildInputs = [ pkgs.makeWrapper ];
+
+                installPhase = ''
+                  mkdir -p $out/bin
+                  cp ${iosBuildScript}/bin/${iosBuildScript.name} $out/bin/${name}
+                  chmod +x $out/bin/${name}
+
+                  wrapProgram $out/bin/${name} \
+                    --set DEVELOPER_DIR "${spXcode}/Contents/Developer" \
+                    --prefix PATH : ("${spXcode}/Contents/Developer/usr/bin/" ++ ${pkgs.lib.makeBinPath buildTools}) \
+                    --prefix PKG_CONFIG_PATH : ${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" buildTools} \
+                    --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath buildTools}
+                '';
               };
-
-              nativeBuildInputs = buildTools;
-
-              phases = [
-                "buildPhase"
-                "installPhase"
-              ];
-
-              buildPhase = ''
-                export HOME=$(mktemp -d)
-                export PUB_CACHE=$HOME/pubcache
-                export GEM_HOME=$HOME/gemcache
-                export FLUTTER_ROOT=${spFlutter}
-                export LANG="en_US.UTF-8"
-
-                export DEVELOPER_DIR=${spXcode}/Contents/Developer
-                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
-
-                mkdir $PUB_CACHE
-                lndir -silent ${spFlutterDeps} $PUB_CACHE
-
-                mkdir $HOME/builddir
-                lndir -silent $src $HOME/builddir
-                rm -rf $HOME/builddir/ios $HOME/builddir/build
-                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
-                cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
-                chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
-                cp -r $src/ios/SpIcon.icon $HOME/builddir/ios/
-                chmod -R u+w $HOME/builddir/ios/SpIcon.icon
-
-                pushd $HOME/builddir
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-ios &>/dev/null
-                flutter pub get --offline --enforce-lockfile
-
-                # Build without signing (thus, without relying on /usr/bin/codesign)
-                cat >> ios/Flutter/Release.xcconfig << EOF
-                CODE_SIGNING_ALLOWED=NO
-                CODE_SIGNING_REQUIRED=NO
-                CODE_SIGN_IDENTITY=
-                AD_HOC_CODE_SIGNING_ALLOWED=NO
-                EOF
-
-                flutter build ios --no-codesign --release --no-pub
-                popd
-              '';
-
-              installPhase = ''
-                mkdir -p $out
-
-                mv $HOME/builddir/build/ios/iphoneos/*.app  $out/
-              '';
-            };
-
-            ios-ipa = pkgs.stdenvNoCC.mkDerivation {
-              name = "${spApplicationMetadata.name}-ios-ipa";
-              version = spApplicationMetadata.version;
-              src = spProjectFiles;
-
-              meta = {
-                platforms = [
-                  "x86_64-darwin"
-                  "aarch64-darwin"
-                ];
-              };
-
-              nativeBuildInputs = buildTools;
-
-              phases = [
-                "buildPhase"
-                "installPhase"
-              ];
-
-              buildPhase = ''
-                export HOME=$(mktemp -d)
-                export PUB_CACHE=$HOME/pubcache
-                export GEM_HOME=$HOME/gemcache
-                export FLUTTER_ROOT=${spFlutter}
-                export LANG="en_US.UTF-8"
-
-                export DEVELOPER_DIR=${spXcode}/Contents/Developer
-                export PATH=${spXcode}/Contents/Developer/usr/bin/:$PATH
-
-                mkdir $PUB_CACHE
-                lndir -silent ${spFlutterDeps} $PUB_CACHE
-
-                mkdir $HOME/builddir
-                lndir -silent $src $HOME/builddir
-                rm -rf $HOME/builddir/ios $HOME/builddir/build
-                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
-                cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
-                chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
-                cp -r $src/ios/SpIcon.icon $HOME/builddir/ios/
-                chmod -R u+w $HOME/builddir/ios/SpIcon.icon
-
-                pushd $HOME/builddir
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-ios &>/dev/null
-                flutter pub get --offline --enforce-lockfile
-
-                # Build without signing (thus, without relying on /usr/bin/codesign)
-                cat >> ios/Flutter/Release.xcconfig << EOF
-                CODE_SIGNING_ALLOWED=NO
-                CODE_SIGNING_REQUIRED=NO
-                CODE_SIGN_IDENTITY=
-                AD_HOC_CODE_SIGNING_ALLOWED=NO
-                EOF
-
-                flutter build ipa --no-codesign --release --no-pub
-                popd
-              '';
-
-              installPhase = ''
-                mkdir -p $out
-
-                mv $HOME/builddir/build/ios/archive/*.xcarchive  $out/
-              '';
-            };
 
             # sign-macos = null;
             # sign-ios = null;
@@ -975,96 +936,85 @@
             # deploy-ios = null;
 
             # Android packages and runnables
-            build-android-apk = pkgs.stdenv.mkDerivation {
-              name = "build-android-apk";
-              nativeBuildInputs = buildTools;
-              buildInputs = buildLibs;
-              phases = [ "installPhase" ];
+            build-android =
+              let
+                androidBuildScript = pkgs.writeShellApplication {
+                  name = "android-build-script";
 
-              installPhase = ''
-                mkdir -p $out/bin
-                cat > $out/bin/$name <<EOF
-                #!/usr/bin/env bash
-                set -euo pipefail
+                  runtimeInputs = [
+                    spFlutter
+                    spFlutter.dart
+                  ];
 
-                export PATH="${
-                  pkgs.lib.makeBinPath (
-                    buildTools
-                    ++ buildLibs
-                    ++ [
-                      pkgs.coreutils
-                      pkgs.bash
-                    ]
-                  )
-                }"
-                export PKG_CONFIG_PATH="${
-                  pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
-                }"
-                export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
+                  text = ''
+                    shopt -s extglob
 
-                export HOME=\$(mktemp -d)
-                export PUB_CACHE=\$HOME/pubcache
+                    TYPE=$1
+                    RELEASE=$2
+                    FLAVOR=$3
 
-                mkdir \$PUB_CACHE
-                cp -r ${spFlutterDeps}/* \$PUB_CACHE/
-                chmod -R u+w \$PUB_CACHE/
+                    if [ "$#" -ne 3 ]; then
+                      echo "Error: Exactly 3 arguments required: TYPE, RELEASE, FLAVOR. But you provided $#"
+                      exit 1
+                    fi
 
-                export JAVA_HOME="${spJava.home}"
-                export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
-                export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
-                export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
+                    if [[ -z "$TYPE" || -z "$RELEASE" || -z "$FLAVOR" ]]; then
+                      echo "Error: Arguments can't be empty strings"
+                      exit 1
+                    fi
 
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-android &>/dev/null
-                flutter pub get --offline --enforce-lockfile
-                flutter build apk --release --no-pub
-                EOF
-                chmod +x $out/bin/$name
-              '';
-            };
+                    if [[ ! "$TYPE" == @(apk|aab)  ]]; then
+                        echo "Error: $TYPE is not a valid Android target type. Use either apk or aab"
+                        exit 1
+                    fi
 
-            build-android-aab = pkgs.stdenv.mkDerivation {
-              name = "build-android-aab";
-              nativeBuildInputs = buildTools;
-              buildInputs = buildLibs;
-              phases = [ "installPhase" ];
+                    if [[ ! "$RELEASE" == @(release|debug)  ]]; then
+                        echo "Error: $RELEASE is not a valid Android release type. Use either release or debug"
+                        exit 1
+                    fi
 
-              installPhase = ''
-                mkdir -p $out/bin
-                cat > $out/bin/$name <<EOF
-                #!/usr/bin/env bash
-                set -euo pipefail
+                    if [[ ! "$FLAVOR" == @(production|fdroid|nightly)  ]]; then
+                        echo "Error: $FLAVOR is not a valid Android release type. Use either production, fdroid, or nightly"
+                        exit 1
+                    fi
 
-                export PATH="${
-                  pkgs.lib.makeBinPath (
-                    buildTools
-                    ++ buildLibs
-                    ++ [
-                      pkgs.coreutils
-                      pkgs.bash
-                    ]
-                  )
-                }"
+                    HOME="$(mktemp -d)"
+                    PUB_CACHE="$HOME/pubcache"
+                    export HOME PUB_CACHE
 
-                export HOME=$(mktemp -d)
-                export PUB_CACHE=$HOME/pubcache
+                    mkdir "$PUB_CACHE"
+                    lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
 
-                mkdir \$PUB_CACHE
-                cp -r ${spFlutterDeps}/* \$PUB_CACHE/
-                chmod -R u+w \$PUB_CACHE/
+                    flutter config --no-analytics &>/dev/null
+                    flutter config --enable-android &>/dev/null
+                    flutter pub get --offline --enforce-lockfile
+                    flutter build "$1" --"$2" --flavor "$3" --no-pub
+                  '';
+                };
+              in
+              pkgs.stdenv.mkDerivation rec {
+                name = "build-android";
+                phases = [ "installPhase" ];
 
-                export JAVA_HOME="${spJava.home}"
-                export ANDROID_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk"
-                export ANDROID_SDK_ROOT="${spAndroidSDK.androidsdk}/libexec/android-sdk"
-                export ANDROID_NDK_HOME="${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk"
+                nativeBuildInputs = [ pkgs.makeWrapper ];
 
-                flutter config --no-analytics &>/dev/null
-                flutter config --enable-android &>/dev/null
-                flutter build appbundle --release
-                EOF
-                chmod +x $out/bin/$name
-              '';
-            };
+                installPhase = ''
+                  mkdir -p $out/bin
+                  cp ${androidBuildScript}/bin/${androidBuildScript.name} $out/bin/${name}
+                  chmod +x $out/bin/${name}
+
+                  wrapProgram $out/bin/${name} \
+                    --set JAVA_HOME "${spJava.home}" \
+                    --set ANDROID_HOME "${spAndroidSDK.androidsdk}/libexec/android-sdk" \
+                    --set ANDROID_SDK_ROOT "${spAndroidSDK.androidsdk}/libexec/android-sdk" \
+                    --set ANDROID_NDK_HOME "${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk" \
+                    --prefix PATH : ${pkgs.lib.makeBinPath (buildTools ++ buildLibs)} \
+                    --prefix PKG_CONFIG_PATH : ${
+                      pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
+                    } \
+                    --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}
+                '';
+              };
 
             sign-android-standalone = pkgs.writeShellApplication {
               name = "sign-android-standalone-apk";
