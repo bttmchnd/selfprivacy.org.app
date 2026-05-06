@@ -1113,13 +1113,7 @@
 
             # Android shells
             android-precached = pkgs.mkShell {
-              nativeBuildInputs =
-                buildTools
-                ++ androidBuildTools
-                ++ [
-                  self'.packages.build-android-apk
-                  self'.packages.build-android-aab
-                ];
+              nativeBuildInputs = buildTools ++ androidBuildTools;
 
               shellHook = ''
                 export HOME=$(mktemp -d)
@@ -1141,13 +1135,7 @@
             };
 
             android = pkgs.mkShell {
-              nativeBuildInputs =
-                buildTools
-                ++ androidBuildTools
-                ++ [
-                  self'.packages.build-android-apk
-                  self'.packages.build-android-aab
-                ];
+              nativeBuildInputs = buildTools ++ androidBuildTools;
 
               shellHook = ''
                 export HOME=$(mktemp -d)
