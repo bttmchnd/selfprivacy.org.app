@@ -916,7 +916,7 @@
                     AD_HOC_CODE_SIGNING_ALLOWED=NO
                     EOF
 
-                    flutter build "$1" --"$2" --no-pub
+                    flutter build "$1" --"$2" --no-codesign --no-pub
                   '';
                 };
               in
