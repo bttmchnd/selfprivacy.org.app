@@ -907,6 +907,15 @@
                     flutter config --no-analytics &>/dev/null
                     flutter config --enable-ios &>/dev/null
                     flutter pub get --offline --enforce-lockfile
+
+                    # Build without signing (thus, without relying on /usr/bin/codesign)
+                    cat >> macos/Runner/Configs/Release.xcconfig << EOF
+                    CODE_SIGNING_ALLOWED=NO
+                    CODE_SIGNING_REQUIRED=NO
+                    CODE_SIGN_IDENTITY=
+                    AD_HOC_CODE_SIGNING_ALLOWED=NO
+                    EOF
+
                     flutter build "$1" --"$2" --no-pub
                   '';
                 };
