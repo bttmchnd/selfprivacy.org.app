@@ -851,7 +851,7 @@
               installPhase = ''
                 mkdir -p $out
 
-                mv build/macos/Build/Products/Release/*.app $out/
+                mv $HOME/builddir/build/macos/Build/Products/Release/*.app $out/
               '';
             };
 
