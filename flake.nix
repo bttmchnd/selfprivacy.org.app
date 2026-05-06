@@ -901,8 +901,9 @@
                     mkdir "$PUB_CACHE"
                     lndir -silent "${spFlutterDeps}" "$PUB_CACHE"
 
-                    mkdir "$GEM_HOME"
-                    lndir -silent "${spCocoaIosDeps}" "$GEM_HOME"
+                    #cp -r "${spCocoaIosDeps}/ios" "$HOME/"
+                    cp -r "${spCocoaIosDeps}/cocoapods" "$HOME/.cocoapods"
+                    chmod -R u+r "$HOME/.cocoapods"
 
                     flutter config --no-analytics &>/dev/null
                     flutter config --enable-ios &>/dev/null
@@ -1178,7 +1179,7 @@
                 mkdir $HOME/builddir
                 lndir -silent ${spProjectFiles} $HOME/builddir
                 rm -rf $HOME/builddir/macos $HOME/builddir/build
-                cp -r ${spCocoaMacosDeps}/macos $HOME/builddir/
+                #cp -r ${spCocoaMacosDeps}/macos $HOME/builddir/
                 cp -r ${spCocoaMacosDeps}/cocoapods $HOME/.cocoapods
                 chmod -R u+w $HOME/builddir/macos $HOME/.cocoapods
                 cd $HOME/builddir
@@ -1217,7 +1218,7 @@
                 mkdir $HOME/builddir
                 lndir -silent ${spProjectFiles} $HOME/builddir
                 rm -rf $HOME/builddir/ios $HOME/builddir/build
-                cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
+                #cp -r ${spCocoaIosDeps}/ios $HOME/builddir/
                 cp -r ${spCocoaIosDeps}/cocoapods $HOME/.cocoapods
                 chmod -R u+w $HOME/builddir/ios $HOME/.cocoapods
                 cp -r ${spProjectFiles}/ios/SpIcon.icon $HOME/builddir/ios/
