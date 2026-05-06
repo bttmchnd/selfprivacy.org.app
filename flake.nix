@@ -870,8 +870,8 @@
                   text = ''
                     shopt -s extglob
 
-                    TYPE=$1
-                    RELEASE=$2
+                    TYPE="$1"
+                    RELEASE="$2"
 
                     if [ "$#" -ne 2 ]; then
                       echo "Error: Exactly 2 arguments required: TYPE and RELEASE. But you provided $#"
@@ -924,9 +924,10 @@
 
                   wrapProgram $out/bin/${name} \
                     --set DEVELOPER_DIR "${spXcode}/Contents/Developer" \
-                    --prefix PATH : ("${spXcode}/Contents/Developer/usr/bin/" ++ ${pkgs.lib.makeBinPath buildTools}) \
-                    --prefix PKG_CONFIG_PATH : ${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" buildTools} \
-                    --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath buildTools}
+                    --prefix PATH : "${spXcode}/Contents/Developer/usr/bin/" \
+                    --prefix PATH : "${pkgs.lib.makeBinPath buildTools}" \
+                    --prefix PKG_CONFIG_PATH : "${pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" buildTools}" \
+                    --prefix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath buildTools}"
                 '';
               };
 
@@ -949,9 +950,9 @@
                   text = ''
                     shopt -s extglob
 
-                    TYPE=$1
-                    RELEASE=$2
-                    FLAVOR=$3
+                    TYPE="$1"
+                    RELEASE="$2"
+                    FLAVOR="$3"
 
                     if [ "$#" -ne 3 ]; then
                       echo "Error: Exactly 3 arguments required: TYPE, RELEASE, FLAVOR. But you provided $#"
@@ -1008,11 +1009,11 @@
                     --set ANDROID_HOME "${spAndroidSDK.androidsdk}/libexec/android-sdk" \
                     --set ANDROID_SDK_ROOT "${spAndroidSDK.androidsdk}/libexec/android-sdk" \
                     --set ANDROID_NDK_HOME "${spAndroidSDK.androidsdk}/libexec/android-sdk/ndk" \
-                    --prefix PATH : ${pkgs.lib.makeBinPath (buildTools ++ buildLibs)} \
-                    --prefix PKG_CONFIG_PATH : ${
+                    --prefix PATH : "${pkgs.lib.makeBinPath (buildTools ++ buildLibs)}" \
+                    --prefix PKG_CONFIG_PATH : "${
                       pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" (buildTools ++ buildLibs)
-                    } \
-                    --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}
+                    }" \
+                    --prefix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath (buildTools ++ buildLibs)}"
                 '';
               };
 
