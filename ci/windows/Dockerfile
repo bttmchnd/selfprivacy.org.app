@@ -1,79 +1,81 @@
-# Set preliminary environment variables
-ARG TMP_UTILS_PATH="C:\\tmp-utils" \
-    TMP_FLUTTER_PATH="C:\\tmp-flutter" \
-    TMP_MSVC_PATH="C:\\ProgramData\\Microsoft\\VisualStudio\\Packages" \
-    MINGIT_PATH="C:\\git" \
-    FLUTTER_ROOT="C:\\flutter" \
-    PUB_CACHE="C:\\pubcache" \
-    MSVC_PATH="C:\\buildtools" \
-    PATH="C:\\git\\cmd;C:\\flutter\\bin;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0;C:\\WINDOWS\\System32\\OpenSSH"
-
 FROM mcr.microsoft.com/windows/servercore:ltsc2025-amd64 AS base
 
 USER ContainerAdministrator
 WORKDIR "C:\\"
-ARG PATH TMP_UTILS_PATH MINGIT_PATH
-ENV PATH=$PATH TMP_UTILS_PATH=$TMP_UTILS_PATH MINGIT_PATH=$MINGIT_PATH
 
-RUN --mount=type=cache,id=tmp-utils,target=$TMP_UTILS_PATH \
-    # Install Git
-    curl -L "https://github.com/git-for-windows/git/releases/download/v2.53.0.windows.3/MinGit-2.53.0.3-64-bit.zip" --skip-existing -o "%TMP_UTILS_PATH%\git.zip" \
-    && mkdir "%MINGIT_PATH%" \
-    && tar -xf "%TMP_UTILS_PATH%\git.zip" -C "%MINGIT_PATH%" \
-    # Allow NTFS symlinks and Git long paths support needed for Flutter
-    # Simply adds the Users group SID (*S-1-5-32-545) to the list of allowed SIDs to make symlinks
-    && powershell -Command \
-    "secedit /export /cfg security.inf; (Get-Content security.inf) -Replace '(SeCreateSymbolicLinkPrivilege\s*=\s*)(.*)', '$1$2,*S-1-5-32-545' | Out-File security.inf; \
-     secedit /configure /db security.sdb /cfg security.inf /areas USER_RIGHTS /quiet; Remove-Item security.sdb, security.inf, security.jfm -ErrorAction SilentlyContinue; \
-     New-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value 1 -PropertyType DWORD -Force" \
-    && git config --system core.longpaths true
+# Install Chocolatey
+RUN powershell -Command \
+    "Set-ExecutionPolicy Bypass -Scope Process -Force; \
+    [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; \
+    iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
 
-FROM base AS flutter
+# Install base dependencies
+RUN choco install -y git.install --params \
+    "'/GitOnlyOnPath /NoAutoCrlf /SChannel /NoOpenSSH /Symlinks'" \
+    && choco install -y nodejs-lts --version=24.15.0
 
-USER ContainerAdministrator
-WORKDIR "C:\\"
-ARG PATH TMP_FLUTTER_PATH FLUTTER_ROOT
-ENV PATH=$PATH TMP_FLUTTER_PATH=$TMP_FLUTTER_PATH FLUTTER_ROOT=$FLUTTER_ROOT
+# Install Flutter
+RUN choco install -y flutter --version=3.35.7
 
-RUN --mount=type=cache,id=tmp-flutter,target=$TMP_FLUTTER_PATH \
-    # Install Flutter
-    curl -L "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.35.7-stable.zip" --skip-existing -o "%TMP_FLUTTER_PATH%\flutter.zip" \
-    && tar -xf "%TMP_FLUTTER_PATH%\flutter.zip" -C "C:\\"
+# Install MSVC
+RUN choco install -y visualstudio2022buildtools --params \
+    "'--add Microsoft.VisualStudio.Workload.VCTools \
+    --add Microsoft.VisualStudio.Component.VC.ATL \
+    --add Microsoft.VisualStudio.Component.VC.142.x86.x64 \
+    --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 \
+    --add Microsoft.VisualStudio.Component.VC.CMake.Project \
+    --add Microsoft.VisualStudio.Component.Windows10SDK.19041'"
 
-FROM base AS msvc
+FROM base AS runner
 
 USER ContainerAdministrator
 WORKDIR "C:\\"
-ARG PATH TMP_MSVC_PATH TMP_UTILS_PATH MSVC_PATH
-ENV PATH=$PATH TMP_MSVC_PATH=$TMP_MSVC_PATH TMP_UTILS_PATH=$TMP_UTILS_PATH MSVC_PATH=$MSVC_PATH
 
-RUN --mount=type=cache,id=tmp-msvc,target=$TMP_MSVC_PATH --mount=type=cache,id=tmp-utils,target=$TMP_UTILS_PATH \
-    # Install MSVC
-    curl -L "https://aka.ms/vs/17/release/vs_buildtools.exe" --skip-existing -o "%TMP_UTILS_PATH%\vs_buildtools.exe" \
-    && powershell -Command \
-    # "if (Test-Path $env:TMP_MSVC_PATH\_Instances) { Remove-Item -Path $env:TMP_MSVC_PATH\_Instances -Recurse -Force }; \
-    "Start-Process -FilePath $env:TMP_UTILS_PATH\vs_buildtools.exe -ArgumentList \
-    \"--quiet --wait --norestart --installPath $env:MSVC_PATH --includeRecommended\", \
-    \"--add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.ATL\" -Wait -PassThru"
+# Allow NTFS symlinks and Git long paths support needed for Flutter
+# Simply adds Users group to the list of allowed SIDs to make symlinks
+RUN powershell -Command \
+    "secedit /export /cfg security.inf; $content = Get-Content security.inf; \
+    $content = $content -Replace '(SeCreateSymbolicLinkPrivilege\s*=\s*)(.*)', ('$1$2,' + '*S-1-5-32-545'); \
+    $content | Out-File security.inf; secedit /configure /db security.sdb /cfg security.inf; \
+    Remove-Item security.sdb, security.inf, security.jfm -ErrorAction SilentlyContinue; \
+    New-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value 1 -PropertyType DWORD -Force; \
+    git config --system core.longpaths true"
 
-FROM msvc AS agent
+# Allow non-privileged Users to use Flutter
+RUN flutter --version \
+    && icacls "C:\tools\flutter" /grant Users:F /t /c /q \
+    && git config --system --add safe.directory "C:\tools\flutter"
 
-USER ContainerAdministrator
-WORKDIR "C:\\"
-ARG PATH FLUTTER_ROOT PUB_CACHE MINGIT_PATH MSVC_PATH
-ENV PATH=$PATH FLUTTER_ROOT=$FLUTTER_ROOT PUB_CACHE=$PUB_CACHE MINGIT_PATH=$MINGIT_PATH MSVC_PATH=$MSVC_PATH \
-    MSVC_SCRIPT="$MSVC_PATH\\VC\\Auxiliary\\Build\\vcvars64.bat"
+# Download Forgejo Runner
+RUN curl -L "https://github.com/Crown0815/Forgejo-runner-windows-builder/releases/download/v12.8.2/forgejo-runner-windows-amd64.exe" \
+    --skip-existing -o forgejo-runner.exe
 
-COPY --from=flutter $FLUTTER_ROOT $FLUTTER_ROOT
-VOLUME $PUB_CACHE
+# A scheduled task as an utility for unprivileged users to change permissions at runtime
+RUN powershell -Command \
+    # Register a task \
+    "$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c icacls C:\runner\config.yml /grant ''Users:F'' /t /c /q'; \
+    $principal = New-ScheduledTaskPrincipal -UserId 'ContainerAdministrator' -RunLevel Highest; \
+    Register-ScheduledTask -TaskName 'FixRunnerPermissions' -Action $action -Principal $principal; \
+    # Grant access for Users to run the task using COM \
+    $scheduler = New-Object -ComObject Schedule.Service; $scheduler.Connect(); \
+    $task = $scheduler.GetFolder('\').GetTask('FixRunnerPermissions'); \
+    $currentSddl = $task.GetSecurityDescriptor(0xF); $newSddl = $currentSddl + '(A;;0x1200a9;;;BU)'; \
+    $task.SetSecurityDescriptor($newSddl, 0)"
 
-RUN icacls "%FLUTTER_ROOT%" /grant Users:F /t /c
+RUN setx /m PATH "%PATH%;C:\tools\flutter\bin"
 
 USER ContainerUser
-WORKDIR "C:\User\ContainerUser"
 
-# Get TLS certificates needed for Flutter
-RUN curl -I -s -o NUL "https://pub.dev" \
-    && git config --global --add safe.directory "%FLUTTER_ROOT%" \
-    # Build Flutter tool
-    && flutter --version
+ENTRYPOINT ["powershell", "-Command", \
+    "$ErrorActionPreference = 'Stop'; $timeout = 30; $elapsed = 0; \
+    # Check if config exists, throw error if not \
+    if (-not (Test-Path 'C:\\runner\\config.yml')) { throw 'Forgejo Runner config is not found!' }; \
+    # If file has Users with (F) rights, True \
+    ((Get-Acl 'C:\\runner\\config.yml').Access | Where-Object { $_.IdentityReference -like '*Users*' -and $_.FileSystemRights -eq 'FullControl' }) \
+    # If not, start the scheduled task to fix permissions \
+    -or (schtasks /run /tn 'FixRunnerPermissions'); \
+    # Wait for permissions to propagate and throw error if they don't \
+    while (-not ((Get-Acl 'C:\\runner\\config.yml').Access | Where-Object { $_.IdentityReference -like '*Users*' -and $_.FileSystemRights -eq 'FullControl' })) \
+        { if ($elapsed -ge $timeout) { throw 'Time out waiting for permissions fix' }; Start-Sleep 1; echo 'Waiting for permissions…'; $elapsed++ }; \
+    # Launch! \
+    C:\\forgejo-runner.exe daemon -c C:\\runner\\config.yml"]
