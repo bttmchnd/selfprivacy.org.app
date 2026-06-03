@@ -17,12 +17,3 @@ final class ServerConfigured extends AppReadinessState {
   @override
   List<Object> get props => [server];
 }
-
-final class ServerConnected extends AppReadinessState {
-  const ServerConnected(this.server);
-
-  final Server server;
-
-  @override
-  List<Object> get props => [server];
-}

@@ -42,8 +42,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
 
     final diskStatus = context.watch<VolumesBloc>().state.diskStatus;
 
-    final ServerInstallationState appConfig = context
-        .watch<ServerInstallationCubit>()
+    final AppReadinessState appReadinessState = context
+        .watch<AppReadinessCubit>()
         .state;
 
     final OutdatedServerCheckerState outdatedServerCheckerState = context
@@ -109,8 +109,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
               state: getDnsStatus(),
               icon: BrandIcons.globe,
               title: 'domain.screen_title'.tr(),
-              subtitle: appConfig.isDomainSelected
-                  ? appConfig.serverDomain!.domainName
+              subtitle: appReadinessState is ServerConfigured
+                  ? appReadinessState.server.domain.domainName
                   : '',
               onTap: isClickable()
                   ? () => context.pushRoute(const DnsDetailsRoute())

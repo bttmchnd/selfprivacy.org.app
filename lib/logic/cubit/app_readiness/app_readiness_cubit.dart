@@ -8,33 +8,24 @@ part 'app_readiness_state.dart';
 
 class AppReadinessCubit extends Cubit<AppReadinessState> {
   AppReadinessCubit() : super(NoServer()) {
-    _api = getIt<ApiConnectionRepository>();
     _resources = getIt<ResourcesModel>();
 
     _resources?.statusStream.listen(
-      (_) => emit(getAppReadinessState(_resources!, _api!)),
-    );
-    _api?.connectionStatusStream.listen(
-      (_) => emit(getAppReadinessState(_resources!, _api!)),
+      (_) => emit(getAppReadinessState(_resources!)),
     );
 
-    emit(getAppReadinessState(_resources!, _api!));
+    emit(getAppReadinessState(_resources!));
   }
 
   static AppReadinessState getAppReadinessState(
     final ResourcesModel resources,
-    final ApiConnectionRepository api,
   ) {
-    if (resources.servers.isEmpty) {
-      return NoServer();
+    if (resources.servers.isNotEmpty) {
+      final Server server = resources.servers.first;
+      return ServerConfigured(server);
     }
-    if (api.connectionStatus == ConnectionStatus.connected) {
-      return ServerConnected(resources.servers.first);
-    } else {
-      return ServerConfigured(resources.servers.first);
-    }
+    return NoServer();
   }
 
   ResourcesModel? _resources;
-  ApiConnectionRepository? _api;
 }
