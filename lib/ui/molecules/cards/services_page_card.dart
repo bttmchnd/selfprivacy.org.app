@@ -2,10 +2,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
-import 'package:selfprivacy/config/get_it_config.dart';
 import 'package:selfprivacy/logic/cubit/app_readiness/app_readiness_cubit.dart';
 import 'package:selfprivacy/logic/cubit/server_installation/server_installation_cubit.dart';
-import 'package:selfprivacy/logic/get_it/resources_model.dart';
 import 'package:selfprivacy/logic/models/service.dart';
 import 'package:selfprivacy/logic/models/state_types.dart';
 import 'package:selfprivacy/ui/atoms/masks/icon_status_mask.dart';
@@ -20,11 +18,12 @@ class ServicesPageCard extends StatelessWidget {
   final Service service;
   @override
   Widget build(final BuildContext context) {
-    final isReady =
-        context.watch<AppReadinessCubit>().state is ServerConfigured;
+    final AppReadinessState appReadinessState = context
+        .watch<AppReadinessCubit>()
+        .state;
+    final isReady = appReadinessState is ServerConfigured;
 
-    final domainName =
-        getIt<ResourcesModel>().serverDomain?.domainName ?? 'example.com';
+    final domainName = appReadinessState.domain;
 
     StateType getStatus(final ServiceStatus status) {
       switch (status) {

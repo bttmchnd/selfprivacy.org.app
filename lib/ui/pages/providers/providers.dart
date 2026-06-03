@@ -109,9 +109,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
               state: getDnsStatus(),
               icon: BrandIcons.globe,
               title: 'domain.screen_title'.tr(),
-              subtitle: appReadinessState is ServerConfigured
-                  ? appReadinessState.server.domain.domainName
-                  : '',
+              subtitle: appReadinessState.domain,
               onTap: isClickable()
                   ? () => context.pushRoute(const DnsDetailsRoute())
                   : null,

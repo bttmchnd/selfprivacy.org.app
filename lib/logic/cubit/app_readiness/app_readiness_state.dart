@@ -1,6 +1,10 @@
 part of 'app_readiness_cubit.dart';
 
 sealed class AppReadinessState extends Equatable {
+  String get domain => this is ServerConfigured
+      ? (this as ServerConfigured).server.domain.domainName
+      : '';
+
   const AppReadinessState();
 }
 
