@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:selfprivacy/config/get_it_config.dart';
@@ -10,8 +12,8 @@ class AppReadinessCubit extends Cubit<AppReadinessState> {
   AppReadinessCubit() : super(NoServer()) {
     _resources = getIt<ResourcesModel>();
 
-    _resources?.statusStream.listen(
-      (_) => emit(getAppReadinessState(_resources!)),
+    _resourcesSubscription = _resources?.statusStream.listen(
+      (_) => emit(getAppReadinessState(_resources)),
     );
 
     emit(getAppReadinessState(_resources!));
@@ -27,5 +29,12 @@ class AppReadinessCubit extends Cubit<AppReadinessState> {
     return NoServer();
   }
 
-  ResourcesModel? _resources;
+  late final ResourcesModel? _resources;
+  StreamSubscription? _resourcesSubscription;
+
+  @override
+  Future<void> close() async {
+    await _resourcesSubscription?.cancel();
+    return super.close();
+  }
 }
