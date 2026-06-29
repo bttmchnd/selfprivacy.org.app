@@ -192,40 +192,27 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          set +e  # Don't exit on diff failure
+          set +e  # Let the Python comparator decide what's a real failure
 
-          echo "[DEBUG] Comparing pubspec.lock files..." >&2
-          diff -q base/pubspec.lock head/pubspec.lock
-          DIFF_EXIT=$?
+          echo "[DEBUG] Generating dependency reports for base and head..." >&2
 
-          if [ $DIFF_EXIT -eq 0 ]; then
-            echo "[DEBUG] No changes in pubspec.lock, skipping dependency comparison" >&2
-            exit 0
-          fi
-
-          echo "[DEBUG] pubspec.lock has changed, generating dependency reports..." >&2
-
-          # Build dependency JSON for base
-          cd base
-          nix build -L .#pubspec-deps-json
-          cp result base-deps.json
-          cd ..
-
-          # Build dependency JSON for head
-          cd head
-          nix build -L .#pubspec-deps-json
-          cp result head-deps.json
-          cd ..
+          # Run head's flake against both lockfiles. base may not have the
+          # pubspec-deps-json runnable yet (e.g. on the PR that introduces
+          # it), so we always invoke head's. The "path:./head" form points
+          # nix at the head checkout's flake; lockfile args are resolved
+          # against the job's cwd.
+          nix run -L "path:./head#pubspec-deps-json" -- base/pubspec.lock > base-deps.json
+          nix run -L "path:./head#pubspec-deps-json" -- head/pubspec.lock > head-deps.json
 
           # Generate comparison report
           cat > /tmp/compare-deps.py << 'PYEOF'
           import json
           import sys
 
-          with open("base/base-deps.json") as f:
+          with open("base-deps.json") as f:
               base_data = json.load(f)
 
-          with open("head/head-deps.json") as f:
+          with open("head-deps.json") as f:
               head_data = json.load(f)
 
           # Create dictionaries with full metadata

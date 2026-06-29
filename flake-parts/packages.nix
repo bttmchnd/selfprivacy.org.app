@@ -15,7 +15,6 @@
           default = sp.applicationNix;
 
           flutter-deps = callPackage ./packages/flutter-deps.nix { inherit sp; };
-          pubspec-deps-json = callPackage ./packages/pubspec-deps-json.nix { };
 
           linux-nix = callPackage ./packages/linux-nix.nix { inherit sp; };
           linux-generic = callPackage ./packages/linux-generic.nix { inherit sp; };

@@ -55,7 +55,6 @@ And dependencies:
 | Name                    | Note                                                                                                                                        |
 |-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | flutter-deps            | Downloads Flutter dependencies in a `$PUB_CACHE`-compatible directory, can be used on all platforms                                           |
-| pubspec-deps-json       | JSON view of `pubspec.lock`, consumed by the CI dependency-changes job                                                                      |
 | linux-flatpak-sdk       | Downloads Freedesktop Runtime and SDK, and creates an ostree-compatible repository                                                          |
 | linux-buildroot         | Combination of linux-buildroot-deps, linux-buildroot-toolkit, and Flutter                                                                   |
 | linux-buildroot-deps    | Ad-hoc nano-distribution from AlmaLinux 8 packages, extracted to form a rootfs for Bubblewrap                                               |
@@ -70,18 +69,19 @@ Duplicates the build environments above and adds new commands that are ran in cu
 
 Use as `nix run .#<name>`.
 
-| Name            | Note |
-|-----------------|------|
-| test-flutter    |      |
-| analyze-flutter |      |
-| scan-sonarqube  |      |
-| sign-android    |      |
-| deploy-android  |      |
-| sign-macos      |      |
-| deploy-macos    |      |
-| build-ios       |      |
-| sign-ios        |      |
-| deploy-ios      |      |
+| Name              | Note                                                                          |
+|-------------------|-------------------------------------------------------------------------------|
+| test-flutter      |                                                                               |
+| analyze-flutter   |                                                                               |
+| scan-sonarqube    |                                                                               |
+| pubspec-deps-json | JSON view of a `pubspec.lock` path; consumed by the CI dependency-changes job |
+| sign-android      |                                                                               |
+| deploy-android    |                                                                               |
+| sign-macos        |                                                                               |
+| deploy-macos      |                                                                               |
+| build-ios         |                                                                               |
+| sign-ios          |                                                                               |
+| deploy-ios        |                                                                               |
 
 #### Shells
 
