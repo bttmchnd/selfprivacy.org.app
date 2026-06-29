@@ -55,6 +55,7 @@ And dependencies:
 | Name                    | Note                                                                                                                                        |
 |-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | flutter-deps            | Downloads Flutter dependencies in a `$PUB_CACHE`-compatible directory, can be used on all platforms                                           |
+| pubspec-deps-json       | JSON view of `pubspec.lock`, consumed by the CI dependency-changes job                                                                      |
 | linux-flatpak-sdk       | Downloads Freedesktop Runtime and SDK, and creates an ostree-compatible repository                                                          |
 | linux-buildroot         | Combination of linux-buildroot-deps, linux-buildroot-toolkit, and Flutter                                                                   |
 | linux-buildroot-deps    | Ad-hoc nano-distribution from AlmaLinux 8 packages, extracted to form a rootfs for Bubblewrap                                               |
