@@ -4,6 +4,37 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selfprivacy/logic/forms/validators/ssh_validator.dart';
 
+String _syntheticRsaPublicKey(final int nBits) {
+  final n = (BigInt.one << (nBits - 1)) | BigInt.one;
+  var nHex = n.toRadixString(16);
+  if (nHex.length.isOdd) {
+    nHex = '0$nHex';
+  }
+  final nBytes = <int>[];
+  for (var i = 0; i < nHex.length; i += 2) {
+    nBytes.add(int.parse(nHex.substring(i, i + 2), radix: 16));
+  }
+  final mpintN = (nBytes[0] & 0x80) != 0 ? <int>[0, ...nBytes] : nBytes;
+
+  final keyType = ascii.encode('ssh-rsa');
+  const e = <int>[0x01, 0x00, 0x01];
+
+  final keyTypeLen = ByteData(4)..setUint32(0, keyType.length, Endian.big);
+  final eLen = ByteData(4)..setUint32(0, e.length, Endian.big);
+  final nLen = ByteData(4)..setUint32(0, mpintN.length, Endian.big);
+
+  final blob = <int>[
+    ...keyTypeLen.buffer.asUint8List(),
+    ...keyType,
+    ...eLen.buffer.asUint8List(),
+    ...e,
+    ...nLen.buffer.asUint8List(),
+    ...mpintN,
+  ];
+
+  return 'ssh-rsa ${base64.encode(blob)}';
+}
+
 void main() {
   group('SshValidator', () {
     group('validate', () {
@@ -81,6 +112,26 @@ void main() {
             isTrue,
           );
         });
+
+        test('sk-ecdsa-sha2-nistp256@openssh.com valid', () {
+          // The validator only checks that the header keytype matches the
+          // blob's embedded keytype and that the keytype is on the allow-list,
+          // so a synthetic blob with the right header is enough for non-RSA.
+          const keyType = 'sk-ecdsa-sha2-nistp256@openssh.com';
+          final keyTypeBytes = ascii.encode(keyType);
+          final sizeBytes = ByteData(4)
+            ..setUint32(0, keyTypeBytes.length, Endian.big);
+          final blob = Uint8List.fromList([
+            ...sizeBytes.buffer.asUint8List(),
+            ...keyTypeBytes,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+          ]);
+          final b64 = base64.encode(blob);
+          expect(SshValidator.validate('$keyType $b64'), isTrue);
+        });
       });
 
       group('rsa', () {
@@ -122,6 +173,14 @@ void main() {
             ),
             isTrue,
           );
+        });
+
+        test('16384 bits accepted (upper bound)', () {
+          expect(SshValidator.validate(_syntheticRsaPublicKey(16384)), isTrue);
+        });
+
+        test('16385 bits rejected (above upper bound)', () {
+          expect(SshValidator.validate(_syntheticRsaPublicKey(16385)), isFalse);
         });
       });
 
@@ -200,6 +259,24 @@ void main() {
           final b64 = base64.encode(blob);
           expect(SshValidator.validate('ssh-rsa $b64'), isFalse);
         });
+
+        test('non-ASCII bytes in blob keytype are rejected', () {
+          // ascii.decode throws on bytes > 0x7F; getBlobKeyType swallows it
+          // and returns null, so validate must surface that as false rather
+          // than letting the exception escape.
+          final blob = Uint8List.fromList([
+            0x00,
+            0x00,
+            0x00,
+            0x04,
+            0x80,
+            0x81,
+            0x82,
+            0x83,
+          ]);
+          final b64 = base64.encode(blob);
+          expect(SshValidator.validate('ssh-ed25519 $b64'), isFalse);
+        });
       });
     });
 
@@ -225,6 +302,20 @@ void main() {
         expect(result, isNotNull);
         expect(result!.$1, equals('ssh-ed25519'));
         expect(result.$2, equals(4 + keyType.length));
+      });
+
+      test('returns null when keytype bytes are non-ASCII', () {
+        final bytes = Uint8List.fromList([
+          0x00,
+          0x00,
+          0x00,
+          0x04,
+          0x80,
+          0x81,
+          0x82,
+          0x83,
+        ]);
+        expect(SshValidator.getBlobKeyType(bytes), isNull);
       });
     });
   });

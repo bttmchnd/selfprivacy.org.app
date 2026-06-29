@@ -62,6 +62,20 @@ void main() {
         );
         expect(form.form.valid, isTrue);
       });
+
+      test('duplicate detection is whitespace-insensitive', () {
+        final form = SshKeyForm(
+          onSubmit: (final _) async {},
+          existingKeys: const [_validKey],
+        );
+
+        form.form.control('key').value = '  $_validKey  ';
+
+        expect(
+          form.form.control('key').hasError(SshKeyForm.errDuplicateSshKey),
+          isTrue,
+        );
+      });
     });
 
     group('submit', () {

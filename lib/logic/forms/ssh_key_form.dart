@@ -15,13 +15,15 @@ class SshKeyForm {
       validators: [
         Validators.required,
         Validators.delegate(_isValidKey),
-        if (existingKeys.isNotEmpty) Validators.delegate(_notDuplicate),
+        Validators.delegate(_notDuplicate),
       ],
     ),
   });
 
   Map<String, dynamic>? _notDuplicate(final AbstractControl<dynamic> control) =>
-      existingKeys.contains(control.value as String? ?? '')
+      existingKeys.isNotEmpty &&
+          control.value is String &&
+          existingKeys.contains((control.value as String?)?.trim() ?? '')
       ? {errDuplicateSshKey: true}
       : null;
 

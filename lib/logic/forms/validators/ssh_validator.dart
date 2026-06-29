@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+/// Quite basic SSH public key validator, ported from our API at this commit:
+/// https://git.selfprivacy.org/SelfPrivacy/selfprivacy-rest-api/src/commit/a1a567ca58ba2b0c82b880028ecf881d26b91bbe/selfprivacy_api/utils/ssh.py#L5
 class SshValidator {
   static const List<String> validSshKeyTypes = [
     'ssh-rsa',
