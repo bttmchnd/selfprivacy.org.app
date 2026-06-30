@@ -235,7 +235,7 @@
           ourFlutter.dart
         ];
 
-        scannerTools = with pkgs; [ sonar-scanner-cli ];
+        scannerTools = (with pkgs; [ sonar-scanner-cli ]) ++ analyzeTools;
 
         flatpakTools = with pkgs; [
           flatpak
