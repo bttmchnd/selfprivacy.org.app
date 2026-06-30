@@ -22,7 +22,20 @@
         test-flutter = pkgs.writeShellApplication {
           name = "test-flutter";
           runtimeInputs = sp.testTools;
-          text = "flutter test --coverage";
+          # Strip generated files from lcov.info so Sonar's coverage sensor
+          # doesn't WARN once per line for files it has already excluded
+          # from analysis. Keep this list in lockstep with the EXCLUSIONS
+          # in scan-sonarqube below.
+          text = ''
+            flutter test --coverage
+            lcov --remove coverage/lcov.info \
+              'lib/**/*.g.dart' \
+              'lib/**/*.graphql.dart' \
+              'lib/**/*.gql.dart' \
+              'lib/**/router.gr.dart' \
+              'lib/**/hive_registrar.g.dart' \
+              --output-file coverage/lcov.info
+          '';
         };
 
         analyze-flutter = pkgs.writeShellApplication {

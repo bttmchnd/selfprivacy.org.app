@@ -264,6 +264,7 @@
         testTools = [
           ourFlutter
           ourFlutter.dart
+          pkgs.lcov
         ];
 
         # Handy functions, variables, and utilities
