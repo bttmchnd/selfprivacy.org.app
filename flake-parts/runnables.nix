@@ -28,7 +28,7 @@
           # in scan-sonarqube below.
           text = ''
             flutter test --coverage
-            lcov --remove coverage/lcov.info \
+            lcov --ignore-errors unused --remove coverage/lcov.info \
               'lib/**/*.g.dart' \
               'lib/**/*.graphql.dart' \
               'lib/**/router.gr.dart' \
