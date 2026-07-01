@@ -31,7 +31,6 @@
             lcov --remove coverage/lcov.info \
               'lib/**/*.g.dart' \
               'lib/**/*.graphql.dart' \
-              'lib/**/*.gql.dart' \
               'lib/**/router.gr.dart' \
               'lib/**/hive_registrar.g.dart' \
               --output-file coverage/lcov.info
@@ -78,7 +77,7 @@
           text = ''
             : "''${SONAR_TOKEN:?SONAR_TOKEN env var required}"
 
-            EXCLUSIONS="lib/**/*.g.dart,lib/**/*.graphql.dart,lib/**/*.gql.dart,lib/**/router.gr.dart,lib/**/hive_registrar.g.dart"
+            EXCLUSIONS="lib/**/*.g.dart,lib/**/*.graphql.dart,lib/**/router.gr.dart,lib/**/hive_registrar.g.dart"
 
             SONAR_PARAMS="-Dsonar.projectKey=SelfPrivacy-Flutter-App"
             SONAR_PARAMS="$SONAR_PARAMS -Dsonar.sources=lib"
