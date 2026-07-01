@@ -22,18 +22,10 @@
         test-flutter = pkgs.writeShellApplication {
           name = "test-flutter";
           runtimeInputs = sp.testTools;
-          # Strip generated files from lcov.info so Sonar's coverage sensor
-          # doesn't WARN once per line for files it has already excluded
-          # from analysis. Keep this list in lockstep with the EXCLUSIONS
-          # in scan-sonarqube below.
+          # --machine emits JSON to stdout for sonar-flutter's Flutter unit
+          # tests sensor; --coverage writes coverage/lcov.info.
           text = ''
-            flutter test --coverage
-            lcov --ignore-errors unused --remove coverage/lcov.info \
-              'lib/**/*.g.dart' \
-              'lib/**/*.graphql.dart' \
-              'lib/**/router.gr.dart' \
-              'lib/**/hive_registrar.g.dart' \
-              --output-file coverage/lcov.info
+            flutter test --machine --coverage > tests.output
           '';
         };
 
@@ -97,7 +89,10 @@
             fi
 
             # shellcheck disable=SC2086
-            sonar-scanner $SONAR_PARAMS
+            sonar-scanner $SONAR_PARAMS 2>&1 \
+              | grep --line-buffered -v 'File not included in SonarQube' \
+              || true
+            exit "''${PIPESTATUS[0]}"
           '';
         };
 
